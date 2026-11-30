@@ -10,7 +10,9 @@ COPY package*.json ./
 RUN npm install
 
 # Copy application files
-COPY . .
+COPY --chown=node:node . .
+
+USER node
 
 # Expose Vite dev server port
 EXPOSE 5174

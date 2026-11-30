@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
 import sqlite3Lib from 'sqlite3';
@@ -24,13 +25,18 @@ if (fs.existsSync(DB_PATH)) {
 }
 
 async function syncFromTiDB() {
+    const { DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME } = process.env;
+    if (!DB_HOST || !DB_USER || !DB_PASSWORD) {
+        throw new Error('Missing required DB_HOST, DB_USER, or DB_PASSWORD environment variables.');
+    }
+
     console.log('[Sync] Connecting to TiDB Cloud (gocar_auto)...');
     const tidb = await mysql.createConnection({
-        host: process.env.DB_HOST || 'gateway01.eu-central-1.prod.aws.tidbcloud.com',
-        port: parseInt(process.env.DB_PORT, 10) || 4000,
-        user: process.env.DB_USER || 'xLLXdNdGnsJaRoN.root',
-        password: process.env.DB_PASSWORD || 'YgZZMTCaarW3fqIg',
-        database: process.env.DB_NAME || 'gocar_auto',
+        host: DB_HOST,
+        port: parseInt(DB_PORT, 10) || 4000,
+        user: DB_USER,
+        password: DB_PASSWORD,
+        database: DB_NAME || 'gocar_auto',
         ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true }
     });
     console.log('[Sync] Successfully connected to TiDB Cloud.');

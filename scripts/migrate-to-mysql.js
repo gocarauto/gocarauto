@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import sqlite3 from 'sqlite3';
 import mysql from 'mysql2/promise';
 
@@ -13,12 +14,17 @@ function sqliteQuery(sql, params = []) {
 }
 
 async function migrate() {
+  const { DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME } = process.env;
+  if (!DB_HOST || !DB_USER || !DB_PASSWORD) {
+    throw new Error('Missing required DB_HOST, DB_USER, or DB_PASSWORD environment variables.');
+  }
+
   const tidbConn = await mysql.createConnection({
-    host: 'gateway01.eu-central-1.prod.aws.tidbcloud.com',
-    port: 4000,
-    user: 'xLLXdNdGnsJaRoN.root',
-    password: 'YgZZMTCaarW3fqIg',
-    database: 'gocar_auto',
+    host: DB_HOST,
+    port: parseInt(DB_PORT || '4000', 10),
+    user: DB_USER,
+    password: DB_PASSWORD,
+    database: DB_NAME || 'gocar_auto',
     ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true }
   });
 

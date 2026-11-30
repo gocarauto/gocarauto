@@ -18,7 +18,9 @@ COPY package*.json ./
 RUN npm install
 
 # Copy application files
-COPY . .
+COPY --chown=node:node . .
+
+USER node
 
 # Expose API port
 EXPOSE 3000

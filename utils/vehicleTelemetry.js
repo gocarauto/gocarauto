@@ -14,20 +14,20 @@
 export function parseDateSafe(val) {
     if (!val) return null;
     if (val instanceof Date) {
-        return isNaN(val.getTime()) ? null : val;
+        return Number.isNaN(val.getTime()) ? null : val;
     }
     // Handle Excel serial date (e.g. numbers in range 30000 - 60000)
-    if (typeof val === 'number' || (!isNaN(Number(val)) && !String(val).includes('-') && !String(val).includes('/'))) {
+    if (typeof val === 'number' || (!Number.isNaN(Number(val)) && !String(val).includes('-') && !String(val).includes('/'))) {
         const num = Number(val);
         if (num > 20000 && num < 80000) {
             // Excel epoch is 1899-12-30 (25569 days to 1970-01-01)
             const ms = Math.round((num - 25569) * 86400 * 1000);
             const d = new Date(ms);
-            return isNaN(d.getTime()) ? null : d;
+            return Number.isNaN(d.getTime()) ? null : d;
         }
     }
     const d = new Date(val);
-    return isNaN(d.getTime()) ? null : d;
+    return Number.isNaN(d.getTime()) ? null : d;
 }
 
 /**

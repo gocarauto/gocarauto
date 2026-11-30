@@ -71,7 +71,7 @@ export async function updateMaintenanceLedger(requestId) {
  */
 export function canonicalizeServiceType(type) {
     if (!type) return 'صيانة دورية';
-    const t = String(type).trim().replace(/^['\"]|['\"]$/g, '').trim();
+    const t = String(type).trim().replace(/^['"]|['"]$/g, '').trim();
     const lower = t.toLowerCase();
 
     // 1. Transmission Oil

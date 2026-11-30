@@ -441,6 +441,7 @@ const Dashboard = () => {
                         {/* Dynamic Calibrated SVG Dotted Dashed Leader Lines (Pixel-locked to cards and car) */}
                         {lineCoords && (
                             <svg 
+                                aria-hidden="true"
                                 className="absolute inset-0 pointer-events-none z-10 hidden sm:block"
                                 style={{ width: lineCoords.width, height: lineCoords.height }}
                             >

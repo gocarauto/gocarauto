@@ -25,7 +25,7 @@ export const clearApiCache = () => {
 
 const originalGet = api.get.bind(api);
 
-api.get = function (url, config = {}) {
+api.get = (url, config = {}) => {
     if (config.skipCache) {
         return originalGet(url, config);
     }

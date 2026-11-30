@@ -74,7 +74,7 @@ const ReportsDashboard = () => {
 
     const sortedVehicles = React.useMemo(() => {
         if (!topVehicles) return [];
-        let sortableItems = [...topVehicles];
+        const sortableItems = [...topVehicles];
         sortableItems.sort((a, b) => {
             if (a[sortConfig.key] < b[sortConfig.key]) return sortConfig.direction === 'asc' ? -1 : 1;
             if (a[sortConfig.key] > b[sortConfig.key]) return sortConfig.direction === 'asc' ? 1 : -1;

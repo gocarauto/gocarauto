@@ -1,0 +1,3 @@
+# Intentional unit test dummy secret fixtures (not real credentials)
+d5c97391d08c688e6fb11e62060b9da77534205d:tests/auth.test.js:generic-api-key:33
+d5c97391d08c688e6fb11e62060b9da77534205d:tests/auth.test.js:generic-api-key:34

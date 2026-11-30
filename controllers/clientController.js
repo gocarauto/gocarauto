@@ -92,7 +92,7 @@ const clientController = {
             }
 
             const finalEmail = email && email.trim() !== '' ? email.trim() : null;
-            let refClientId = referredByClientId ? parseInt(referredByClientId, 10) : null;
+            const refClientId = referredByClientId ? parseInt(referredByClientId, 10) : null;
             let refSource = referralSource || null;
 
             // If referredByClientId is passed, ensure referralSource is updated with the referrer name if empty

@@ -30,6 +30,7 @@ const renderHealthRing = (score) => {
     return (
         <div className="relative w-10 h-10 flex items-center justify-center group-hover:scale-110 transition-transform">
             <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                <title>Vehicle Health Score</title>
                 <circle className="text-slate-200 dark:text-white/10 stroke-current" strokeWidth="3" cx="18" cy="18" r={radius} fill="transparent" />
                 <circle className={`${colorClass.split(' ')[1]} transition-all duration-1000 ease-out`} strokeWidth="3" strokeDasharray={circumference} strokeDashoffset={offset} strokeLinecap="round" cx="18" cy="18" r={radius} fill="transparent" />
             </svg>

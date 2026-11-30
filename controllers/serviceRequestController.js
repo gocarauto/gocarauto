@@ -271,8 +271,8 @@ const serviceRequestController = {
         const { mileage } = req.body;
 
         try {
-            const numericMileage = parseInt(mileage);
-            if (isNaN(numericMileage)) {
+            const numericMileage = parseInt(mileage, 10);
+            if (Number.isNaN(numericMileage)) {
                 return res.status(400).json({ error: 'Valid mileage is required' });
             }
 

@@ -55,7 +55,7 @@ const Login = () => {
     };
 
     return (
-        <div className={`min-h-screen flex items-center justify-center p-4 sm:p-6 transition-colors duration-500 relative overflow-hidden font-sans ${darkMode ? 'bg-[#07080c] text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
+        <main className={`min-h-screen flex items-center justify-center p-4 sm:p-6 transition-colors duration-500 relative overflow-hidden font-sans ${darkMode ? 'bg-[#07080c] text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
             
             {/* Automotive Technical CAD Blueprint Grid Overlay */}
             <div 
@@ -233,7 +233,7 @@ const Login = () => {
                     </div>
                 </div>
             </motion.div>
-        </div>
+        </main>
     );
 };
 

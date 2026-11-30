@@ -267,7 +267,7 @@ const ServiceRequestDetail = () => {
             if (!rawLine) return null;
 
             // Strategy: Split by common delimiters or large spaces
-            let [p1, p2] = rawLine.split(/[-:|\t]|\s{2,}/).map(s => s.trim());
+            const [p1, p2] = rawLine.split(/[-:|\t]|\s{2,}/).map(s => s.trim());
             let name = p1;
             let price = p2;
 

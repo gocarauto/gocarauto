@@ -226,7 +226,7 @@ const ServiceRemindersModule = () => {
         
         let lastDateFormatted = null;
         if (reminder.notes) {
-            let match = reminder.notes.match(/Last done:\s*([0-9]{4}-[0-9]{2}-[0-9]{2})/i)
+            const match = reminder.notes.match(/Last done:\s*([0-9]{4}-[0-9]{2}-[0-9]{2})/i)
                      || reminder.notes.match(/Last:\s*([0-9]{4}-[0-9]{2}-[0-9]{2})/i)
                      || reminder.notes.match(/([0-9]{4}-[0-9]{2}-[0-9]{2})/);
             if (match) {
@@ -529,7 +529,7 @@ const ServiceRemindersModule = () => {
     // ─── Export Functions ──────────────────────────────────────────────────────
     const getLastServiceLabel = (notes) => {
         if (!notes) return '—';
-        let m = notes.match(/Last done:\s*([0-9]{4}-[0-9]{2}-[0-9]{2})/i)
+        const m = notes.match(/Last done:\s*([0-9]{4}-[0-9]{2}-[0-9]{2})/i)
              || notes.match(/Last:\s*([0-9]{4}-[0-9]{2}-[0-9]{2})/i)
              || notes.match(/([0-9]{4}-[0-9]{2}-[0-9]{2})/);
         if (!m) return notes.substring(0, 40);

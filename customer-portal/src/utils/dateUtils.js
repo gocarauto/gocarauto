@@ -13,7 +13,7 @@ export const formatDate = (dateStr) => {
     if (!dateStr) return '—';
     // Append time to avoid timezone-shift issues with date-only strings
     const d = new Date(dateStr.includes('T') ? dateStr : `${dateStr}T00:00:00`);
-    if (isNaN(d.getTime())) return dateStr;
+    if (Number.isNaN(d.getTime())) return dateStr;
     return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
              .replace(',', '');
 };

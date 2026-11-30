@@ -39,10 +39,12 @@ async function getBrowser() {
     if (!globalBrowser) {
         const candidates = [
             process.env.PUPPETEER_EXECUTABLE_PATH,
-            '/home/akhalil/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell',
-            '/home/akhalil/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell',
             '/usr/bin/chromium',
-            '/usr/bin/google-chrome'
+            '/usr/bin/google-chrome',
+            '/usr/bin/brave',
+            '/usr/bin/brave-browser',
+            '/home/akhalil/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell',
+            '/home/akhalil/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell'
         ].filter(Boolean);
 
         const executablePath = candidates.find(p => existsSync(p)) || '/usr/bin/chromium';

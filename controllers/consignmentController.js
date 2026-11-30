@@ -439,7 +439,7 @@ const consignmentController = {
             const { id } = req.params;
             const { soldPrice, commissionType, commissionRate, commissionAmount, notes } = req.body;
 
-            if (!soldPrice || isNaN(soldPrice) || parseFloat(soldPrice) <= 0) {
+            if (!soldPrice || Number.isNaN(Number(soldPrice)) || parseFloat(soldPrice) <= 0) {
                 return res.status(400).json({ success: false, error: 'Valid sold price is required to settle listing' });
             }
 
