@@ -10,7 +10,8 @@ const WhatsAppButton = ({
     customerId,
     size = 'sm',
     showText = true,
-    magicLink = null
+    magicLink = null,
+    onInviteSent = null
 }) => {
     const [loading, setLoading] = useState(false);
     const resolvedName = customerName || clientName || 'Client';
@@ -44,6 +45,17 @@ const WhatsAppButton = ({
 
         const encodedMessage = generatePortalInviteMessage(resolvedName, phone, link);
         openWhatsApp(phone, encodedMessage);
+
+        if (customerId) {
+            try {
+                const res = await api.post(`/clients/${customerId}/mark-invite-sent`, { sent: true });
+                if (onInviteSent) {
+                    onInviteSent(customerId, res.data?.data?.whatsapp_invite_sent_at || new Date().toISOString());
+                }
+            } catch (err) {
+                console.error('Failed to record WhatsApp invite status:', err);
+            }
+        }
     };
 
     const isSmall = size === 'sm';

@@ -49,6 +49,7 @@ CREATE TABLE clients (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     password_hash VARCHAR(255) NULL,
     referred_by_client_id INT NULL,
+    whatsapp_invite_sent_at DATETIME NULL,
     INDEX idx_clients_phone (phone),
     INDEX idx_clients_join_date (join_date),
     INDEX idx_clients_referred_by (referred_by_client_id),

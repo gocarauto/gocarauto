@@ -2,6 +2,17 @@
 
 All notable changes to the GoCar Auto platform are documented in this file.
 
+## [Unreleased] - 2026-11-30
+
+### Customer WhatsApp Portal Invite Tracking & Bulk Dispatch Queue
+- **Database & API (`database/db.js`, `database/schema.sql`, `database/schema.mysql.sql`, `controllers/clientController.js`, `routes/clients.js`):**
+  - Added nullable `whatsapp_invite_sent_at` timestamp column to `clients` with idempotent additive migration in `database.ensureTables()` for both SQLite and MySQL.
+  - Added `POST /api/clients/:id/mark-invite-sent` endpoint (supporting `{ sent: true | false }`) to record or reset when a customer was sent their WhatsApp portal invite.
+- **Staff Portal UI (`WhatsAppButton.jsx`, `CustomerList.jsx`, `CustomerDossier.jsx`):**
+  - `WhatsAppButton` now automatically records `whatsapp_invite_sent_at` via `/api/clients/:id/mark-invite-sent` when opening WhatsApp and notifies parent state.
+  - Added `Invited` / `Not Invited` status badges in `CustomerList` and `CustomerDossier` (with a `Reset` action in `CustomerDossier`), plus `All` / `Not Invited` / `Invited` filter tabs with live counts in `CustomerList`.
+  - Added multi-select checkboxes and a **Bulk WhatsApp Invite Queue** modal in `CustomerList` that generates each selected customer's 30-day magic link on demand, opens WhatsApp Web, and marks them as invited as you step through the batch.
+
 ## [Unreleased] - 2026-11-23
 
 ### Cross-Dialect Vehicle Archival SQL Concat & Reminder Dismissal Fix (CR-031)

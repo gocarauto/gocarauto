@@ -44,4 +44,9 @@ router.get('/:id/magic-link', verifyToken, isStaff, clientController.generateMag
  */
 router.post('/:id/reset-password', verifyToken, isStaff, clientController.resetPassword);
 
+/**
+ * Mark or unmark WhatsApp portal invite as sent
+ */
+router.post('/:id/mark-invite-sent', verifyToken, isStaff, clientController.markInviteSent);
+
 export default router;

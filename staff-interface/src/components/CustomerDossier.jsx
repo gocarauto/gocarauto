@@ -217,8 +217,37 @@ const CustomerDossier = () => {
                         )}
 
                         <div className="pt-6 border-t border-slate-200/80 dark:border-white/5 space-y-4">
-                            <div className="text-xs font-black uppercase tracking-widest text-amber-500 dark:text-primary flex items-center gap-2">
-                                <Shield size={14} /> Portal Access Gateway
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="text-xs font-black uppercase tracking-widest text-amber-500 dark:text-primary flex items-center gap-2">
+                                    <Shield size={14} /> Portal Access Gateway
+                                </div>
+                                {client.whatsapp_invite_sent_at ? (
+                                    <div className="flex items-center gap-1.5">
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-green-500/15 text-green-700 dark:text-green-400 border border-green-500/30">
+                                            <CheckCircle2 size={11} />
+                                            Invited {new Date(client.whatsapp_invite_sent_at).toLocaleDateString()}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                try {
+                                                    await api.post(`/clients/${client.id}/mark-invite-sent`, { sent: false });
+                                                    setClient(prev => ({ ...prev, whatsapp_invite_sent_at: null }));
+                                                } catch (err) {
+                                                    console.error('Failed to reset invite status:', err);
+                                                }
+                                            }}
+                                            title="Reset invite status to Not Invited"
+                                            className="text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 underline cursor-pointer"
+                                        >
+                                            Reset
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-400">
+                                        Not Invited
+                                    </span>
+                                )}
                             </div>
                             
                             {!magicLink ? (
@@ -234,7 +263,15 @@ const CustomerDossier = () => {
                                         <button onClick={copyToClipboard} className="flex-1 btn-primary justify-center text-xs">
                                             <Copy size={14} /> {copyStatus}
                                         </button>
-                                        <WhatsAppButton phone={client.phone} customerName={client.full_name} customerId={client.id} size="md" showText={true} magicLink={magicLink} />
+                                        <WhatsAppButton
+                                            phone={client.phone}
+                                            customerName={client.full_name}
+                                            customerId={client.id}
+                                            size="md"
+                                            showText={true}
+                                            magicLink={magicLink}
+                                            onInviteSent={(_, sentAt) => setClient(prev => ({ ...prev, whatsapp_invite_sent_at: sentAt }))}
+                                        />
                                     </div>
                                 </div>
                             )}

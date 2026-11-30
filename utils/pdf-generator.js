@@ -41,19 +41,33 @@ async function getBrowser() {
             process.env.PUPPETEER_EXECUTABLE_PATH,
             '/usr/bin/chromium',
             '/usr/bin/google-chrome',
-            '/usr/bin/brave',
-            '/usr/bin/brave-browser',
             '/home/akhalil/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell',
-            '/home/akhalil/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell'
+            '/home/akhalil/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell',
+            '/opt/brave-bin/brave',
+            '/usr/bin/brave',
+            '/usr/bin/brave-browser'
         ].filter(Boolean);
 
-        const executablePath = candidates.find(p => existsSync(p)) || '/usr/bin/chromium';
+        const existingCandidates = candidates.filter(p => existsSync(p));
+        const toTry = existingCandidates.length > 0 ? existingCandidates : ['/usr/bin/chromium'];
 
-        globalBrowser = await puppeteer.launch({
-            executablePath,
-            headless: true,
-            args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu']
-        });
+        let lastError = null;
+        for (const executablePath of toTry) {
+            try {
+                globalBrowser = await puppeteer.launch({
+                    executablePath,
+                    headless: true,
+                    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu']
+                });
+                break;
+            } catch (err) {
+                lastError = err;
+            }
+        }
+
+        if (!globalBrowser) {
+            throw lastError || new Error('No working Chromium-based browser executable found');
+        }
         globalBrowser.on('disconnected', () => { globalBrowser = null; });
     }
     return globalBrowser;

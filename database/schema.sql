@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS clients (
     referred_by_client_id INTEGER,
     notes TEXT,
     total_spent DECIMAL(10,2) DEFAULT 0.00,
+    whatsapp_invite_sent_at DATETIME,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (referred_by_client_id) REFERENCES clients(id) ON DELETE SET NULL

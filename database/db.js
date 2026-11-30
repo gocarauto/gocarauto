@@ -320,6 +320,28 @@ class Database {
                     console.warn('ensureTables warning on MySQL:', e.message);
                 }
             }
+
+            try {
+                const [cols] = await this.client.query(
+                    `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+                     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'clients' AND COLUMN_NAME = 'whatsapp_invite_sent_at'`
+                );
+                if (!cols || cols.length === 0) {
+                    await this.client.query('ALTER TABLE clients ADD COLUMN whatsapp_invite_sent_at DATETIME NULL');
+                }
+            } catch (e) {
+                console.warn('ensureTables clients column check warning on MySQL:', e.message);
+            }
+        } else {
+            try {
+                const cols = await this.query('PRAGMA table_info(clients)');
+                const hasInviteCol = Array.isArray(cols) && cols.some(c => c.name === 'whatsapp_invite_sent_at');
+                if (!hasInviteCol) {
+                    await this.run('ALTER TABLE clients ADD COLUMN whatsapp_invite_sent_at DATETIME');
+                }
+            } catch (e) {
+                console.warn('ensureTables clients column check warning on SQLite:', e.message);
+            }
         }
     }
 

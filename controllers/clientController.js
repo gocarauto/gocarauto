@@ -277,6 +277,43 @@ const clientController = {
             console.error('SERVER_CLIENT_ERROR:', error);
             res.status(500).json({ error: 'Failed to reset password' });
         }
+    },
+
+    /**
+     * Mark or unmark a client's WhatsApp portal invite as sent.
+     */
+    markInviteSent: async (req, res) => {
+        try {
+            const { id } = req.params;
+            const sent = req.body?.sent !== false;
+
+            const client = await database.get('SELECT id FROM clients WHERE id = ?', [id]);
+            if (!client) {
+                return res.status(404).json({ error: 'Client not found' });
+            }
+
+            if (sent) {
+                await database.run(
+                    'UPDATE clients SET whatsapp_invite_sent_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+                    [id]
+                );
+            } else {
+                await database.run(
+                    'UPDATE clients SET whatsapp_invite_sent_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+                    [id]
+                );
+            }
+
+            const updated = await database.get(
+                'SELECT id, whatsapp_invite_sent_at FROM clients WHERE id = ?',
+                [id]
+            );
+
+            res.json({ success: true, data: updated });
+        } catch (error) {
+            console.error('SERVER_CLIENT_ERROR:', error);
+            res.status(500).json({ error: 'Failed to update WhatsApp invite status' });
+        }
     }
 };
 
