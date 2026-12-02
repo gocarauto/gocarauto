@@ -61,7 +61,7 @@ const serviceRecordController = {
             res.status(201).json({ success: true, data: { id: result.id, totalPrice } });
         } catch (error) {
             console.error('SERVER_RECORD_ERROR:', error);
-            res.status(500).json({ error: 'Failed to create record' });
+            res.status(500).json({ error: `Failed to create record: ${error.code || error.message}` });
         }
     },
 
@@ -108,7 +108,7 @@ const serviceRecordController = {
             }
         } catch (error) {
             console.error('SERVER_RECORD_ERROR:', error);
-            res.status(500).json({ error: 'Failed to create records' });
+            res.status(500).json({ error: `Failed to create records: ${error.code || error.message}` });
         }
     },
 
