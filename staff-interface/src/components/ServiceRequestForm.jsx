@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import api from '../utils/api';
-import { useNavigate, Link } from 'react-router-dom';
-import { 
-    Search, UserPlus, Pickaxe, MapPin, X, Target, Car, User, 
-    Calendar, Gauge, Wrench, CheckCircle2, ChevronRight, Phone, ShieldCheck
+import { useNavigate } from 'react-router-dom';
+import {
+    Search, UserPlus, Pickaxe, X, Target, Car, User,
+    Calendar, Gauge, Wrench, ChevronRight, Phone, Plus
 } from 'lucide-react';
 
 const ServiceRequestForm = () => {
@@ -24,6 +24,29 @@ const ServiceRequestForm = () => {
     const [requestDate, setRequestDate] = useState(new Date().toISOString().split('T')[0]);
     const [serviceType, setServiceType] = useState('Maintenance');
 
+    // Inline Quick-Register Client (+ optional first Vehicle) state
+    const [showNewClientForm, setShowNewClientForm] = useState(false);
+    const [includeFirstVehicle, setIncludeFirstVehicle] = useState(true);
+    const [savingQuickClient, setSavingQuickClient] = useState(false);
+    const [newClientData, setNewClientData] = useState({
+        full_name: '',
+        phone: '',
+        email: '',
+        address: ''
+    });
+
+    // Inline Quick-Register Vehicle state (used in Step 1 combined flow & Step 2)
+    const [showNewVehicleForm, setShowNewVehicleForm] = useState(false);
+    const [savingQuickVehicle, setSavingQuickVehicle] = useState(false);
+    const [newVehicleData, setNewVehicleData] = useState({
+        make: '',
+        model: '',
+        year: new Date().getFullYear(),
+        license_plate: '',
+        vin: '',
+        current_mileage: ''
+    });
+
     useEffect(() => {
         fetchClients();
     }, []);
@@ -40,6 +63,7 @@ const ServiceRequestForm = () => {
     const handleClientSelect = async (clientId) => {
         const client = clients.find(c => c.id === parseInt(clientId));
         setSelectedClient(client);
+        setSelectedVehicle(null);
         setError('');
 
         if (!client) return;
@@ -48,14 +72,142 @@ const ServiceRequestForm = () => {
             const response = await api.get(`/clients/${clientId}`);
             const vehicleData = response.data.data.vehicles || [];
             setVehicles(vehicleData);
-            if (vehicleData.length > 0) {
-                setStep(2);
-            } else {
-                setError(`Client "${client.full_name}" has no registered vehicles. Please register a vehicle for this client first.`);
-            }
+            setShowNewVehicleForm(vehicleData.length === 0);
+            setStep(2);
         } catch (error) {
             console.error('Error fetching client vehicles:', error);
             setError('Could not retrieve client vehicle assets.');
+        }
+    };
+
+    const resetQuickVehicleForm = () => {
+        setNewVehicleData({
+            make: '',
+            model: '',
+            year: new Date().getFullYear(),
+            license_plate: '',
+            vin: '',
+            current_mileage: ''
+        });
+    };
+
+    const handleQuickCreateClient = async (e) => {
+        e.preventDefault();
+        setSavingQuickClient(true);
+        setError('');
+
+        try {
+            const clientPayload = {
+                fullName: newClientData.full_name.trim(),
+                phone: newClientData.phone.trim(),
+                email: newClientData.email.trim(),
+                address: newClientData.address.trim()
+            };
+
+            const clientRes = await api.post('/clients', clientPayload);
+            const newClientId = clientRes.data?.data?.id;
+            const createdClient = {
+                id: newClientId,
+                full_name: clientPayload.fullName,
+                phone: clientPayload.phone,
+                email: clientPayload.email || null,
+                address: clientPayload.address || null
+            };
+
+            setClients(prev => [createdClient, ...prev]);
+            setSelectedClient(createdClient);
+
+            const hasVehicleFields = includeFirstVehicle && newVehicleData.make.trim() && newVehicleData.model.trim();
+            if (hasVehicleFields) {
+                const vehiclePayload = {
+                    clientId: newClientId,
+                    make: newVehicleData.make.trim(),
+                    model: newVehicleData.model.trim(),
+                    year: parseInt(newVehicleData.year, 10) || new Date().getFullYear(),
+                    licensePlate: newVehicleData.license_plate.trim(),
+                    vin: newVehicleData.vin.trim(),
+                    currentMileage: parseInt(newVehicleData.current_mileage, 10) || 0
+                };
+                const vehRes = await api.post('/vehicles', vehiclePayload);
+                const createdVehicle = {
+                    id: vehRes.data?.data?.id,
+                    client_id: newClientId,
+                    make: vehiclePayload.make,
+                    model: vehiclePayload.model,
+                    year: vehiclePayload.year,
+                    license_plate: vehiclePayload.licensePlate || null,
+                    vin: vehiclePayload.vin || null,
+                    current_mileage: vehiclePayload.currentMileage
+                };
+
+                setVehicles([createdVehicle]);
+                setSelectedVehicle(createdVehicle);
+                if (vehiclePayload.currentMileage > 0) {
+                    setMileage(String(vehiclePayload.currentMileage));
+                }
+                setShowNewClientForm(false);
+                setShowNewVehicleForm(false);
+                setNewClientData({ full_name: '', phone: '', email: '', address: '' });
+                resetQuickVehicleForm();
+                setStep(3);
+            } else {
+                setVehicles([]);
+                setSelectedVehicle(null);
+                setShowNewClientForm(false);
+                setShowNewVehicleForm(true);
+                setNewClientData({ full_name: '', phone: '', email: '', address: '' });
+                setStep(2);
+            }
+        } catch (err) {
+            console.error('Error quick-registering client:', err);
+            setError(err.response?.data?.error || 'Failed to register client. Please check the fields and try again.');
+        } finally {
+            setSavingQuickClient(false);
+        }
+    };
+
+    const handleQuickCreateVehicle = async (e) => {
+        e.preventDefault();
+        if (!selectedClient) return;
+        setSavingQuickVehicle(true);
+        setError('');
+
+        try {
+            const vehiclePayload = {
+                clientId: selectedClient.id,
+                make: newVehicleData.make.trim(),
+                model: newVehicleData.model.trim(),
+                year: parseInt(newVehicleData.year, 10) || new Date().getFullYear(),
+                licensePlate: newVehicleData.license_plate.trim(),
+                vin: newVehicleData.vin.trim(),
+                currentMileage: parseInt(newVehicleData.current_mileage, 10) || 0
+            };
+
+            const vehRes = await api.post('/vehicles', vehiclePayload);
+            const createdVehicle = {
+                id: vehRes.data?.data?.id,
+                client_id: selectedClient.id,
+                make: vehiclePayload.make,
+                model: vehiclePayload.model,
+                year: vehiclePayload.year,
+                license_plate: vehiclePayload.licensePlate || null,
+                vin: vehiclePayload.vin || null,
+                current_mileage: vehiclePayload.currentMileage
+            };
+
+            setVehicles(prev => [createdVehicle, ...prev]);
+            setSelectedVehicle(createdVehicle);
+            if (vehiclePayload.currentMileage > 0) {
+                setMileage(String(vehiclePayload.currentMileage));
+            }
+            setShowNewVehicleForm(false);
+            resetQuickVehicleForm();
+            setStep(3);
+        } catch (err) {
+            console.error('Error quick-registering vehicle:', err);
+            setError(err.response?.data?.error || 'Failed to register vehicle. Please verify plate/VIN and try again.');
+        } finally {
+            setSavingQuickVehicle(false);
         }
     };
 
@@ -142,10 +294,212 @@ const ServiceRequestForm = () => {
                                     Search by client name, mobile phone, or email address
                                 </p>
                             </div>
-                            <Link to="/customers/new" className="btn-secondary text-xs">
-                                <UserPlus size={15} /> + REGISTER NEW CLIENT
-                            </Link>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowNewClientForm(prev => !prev);
+                                    setError('');
+                                }}
+                                className="btn-secondary text-xs"
+                            >
+                                <UserPlus size={15} /> {showNewClientForm ? 'CLOSE REGISTRATION' : '+ REGISTER NEW CLIENT'}
+                            </button>
                         </div>
+
+                        {/* Inline Quick-Register Client (+ Optional First Vehicle) */}
+                        {showNewClientForm && (
+                            <form
+                                onSubmit={handleQuickCreateClient}
+                                className="p-6 md:p-8 rounded-2xl bg-amber-400/[0.04] dark:bg-amber-400/[0.03] border border-amber-400/30 space-y-6 animate-in fade-in duration-200"
+                            >
+                                <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-white/10 pb-4">
+                                    <div>
+                                        <h4 className="text-sm font-display font-black text-slate-900 dark:text-white uppercase tracking-wider">
+                                            Quick-Register Client &amp; Vehicle
+                                        </h4>
+                                        <p className="text-xs text-slate-600 dark:text-slate-400 font-bold uppercase tracking-widest mt-0.5">
+                                            Register and immediately continue to your work order
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowNewClientForm(false)}
+                                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-white"
+                                    >
+                                        <X size={16} />
+                                    </button>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                    <div className="space-y-1.5">
+                                        <label className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                                            Full Name *
+                                        </label>
+                                        <input
+                                            type="text"
+                                            required
+                                            className="input-glass"
+                                            placeholder="e.g. Mohamad ElSekhawy"
+                                            value={newClientData.full_name}
+                                            onChange={(e) => setNewClientData({ ...newClientData, full_name: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                                            Mobile Phone *
+                                        </label>
+                                        <input
+                                            type="text"
+                                            required
+                                            className="input-glass font-mono"
+                                            placeholder="e.g. 01012345678"
+                                            value={newClientData.phone}
+                                            onChange={(e) => setNewClientData({ ...newClientData, phone: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                                            Email (Optional)
+                                        </label>
+                                        <input
+                                            type="email"
+                                            className="input-glass"
+                                            placeholder="client@example.com"
+                                            value={newClientData.email}
+                                            onChange={(e) => setNewClientData({ ...newClientData, email: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                                            Address (Optional)
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="input-glass"
+                                            placeholder="Cairo / Giza..."
+                                            value={newClientData.address}
+                                            onChange={(e) => setNewClientData({ ...newClientData, address: e.target.value })}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="pt-2 border-t border-slate-200/80 dark:border-white/10 space-y-4">
+                                    <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                                        <input
+                                            type="checkbox"
+                                            checked={includeFirstVehicle}
+                                            onChange={(e) => setIncludeFirstVehicle(e.target.checked)}
+                                            className="w-4 h-4 accent-amber-500 rounded"
+                                        />
+                                        <span className="text-xs font-black uppercase tracking-widest text-slate-800 dark:text-slate-200">
+                                            Also register client&apos;s vehicle now &amp; jump straight to Work Order
+                                        </span>
+                                    </label>
+
+                                    {includeFirstVehicle && (
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+                                            <div className="space-y-1.5">
+                                                <label className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                                                    Make *
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    required={includeFirstVehicle}
+                                                    className="input-glass"
+                                                    placeholder="e.g. Hyundai"
+                                                    value={newVehicleData.make}
+                                                    onChange={(e) => setNewVehicleData({ ...newVehicleData, make: e.target.value })}
+                                                />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <label className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                                                    Model *
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    required={includeFirstVehicle}
+                                                    className="input-glass"
+                                                    placeholder="e.g. Elantra"
+                                                    value={newVehicleData.model}
+                                                    onChange={(e) => setNewVehicleData({ ...newVehicleData, model: e.target.value })}
+                                                />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <label className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                                                    Year *
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    required={includeFirstVehicle}
+                                                    className="input-glass font-mono"
+                                                    value={newVehicleData.year}
+                                                    onChange={(e) => setNewVehicleData({ ...newVehicleData, year: e.target.value })}
+                                                />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <label className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                                                    License Plate
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="input-glass font-mono"
+                                                    dir="auto"
+                                                    placeholder="أ ب ج ١٢٣"
+                                                    value={newVehicleData.license_plate}
+                                                    onChange={(e) => setNewVehicleData({ ...newVehicleData, license_plate: e.target.value })}
+                                                />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <label className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                                                    VIN (Optional)
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="input-glass font-mono uppercase"
+                                                    placeholder="17-char VIN"
+                                                    value={newVehicleData.vin}
+                                                    onChange={(e) => setNewVehicleData({ ...newVehicleData, vin: e.target.value })}
+                                                />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <label className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                                                    Mileage (KM)
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    className="input-glass font-mono"
+                                                    placeholder="e.g. 65000"
+                                                    value={newVehicleData.current_mileage}
+                                                    onChange={(e) => setNewVehicleData({ ...newVehicleData, current_mileage: e.target.value })}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="flex items-center justify-end gap-3 pt-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowNewClientForm(false)}
+                                        className="btn-secondary text-xs"
+                                    >
+                                        CANCEL
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={savingQuickClient}
+                                        className="btn-primary text-xs"
+                                    >
+                                        <Plus size={15} />
+                                        {savingQuickClient
+                                            ? 'REGISTERING...'
+                                            : includeFirstVehicle
+                                                ? 'SAVE CLIENT & VEHICLE → CONTINUE WORK ORDER'
+                                                : 'SAVE CLIENT → ADD VEHICLE'}
+                                    </button>
+                                </div>
+                            </form>
+                        )}
                         
                         <div className="relative">
                             <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400" size={20} />
@@ -223,14 +577,148 @@ const ServiceRequestForm = () => {
                                 </div>
                             </div>
                             <div className="flex items-center gap-3">
-                                <Link to={`/vehicles/new?clientId=${selectedClient?.id}`} className="btn-secondary text-xs">
-                                    + REGISTER NEW VEHICLE
-                                </Link>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowNewVehicleForm(prev => !prev);
+                                        setError('');
+                                    }}
+                                    className="btn-secondary text-xs"
+                                >
+                                    <Plus size={15} /> {showNewVehicleForm ? 'CLOSE VEHICLE FORM' : '+ REGISTER NEW VEHICLE'}
+                                </button>
                                 <button onClick={() => setStep(1)} className="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-white/5 dark:hover:bg-white/10 text-slate-800 dark:text-slate-200 dark:hover:text-white text-xs font-bold uppercase transition-all">
                                     CHANGE CLIENT
                                 </button>
                             </div>
                         </div>
+
+                        {/* Inline Register Vehicle Form (for 0-vehicle clients or adding another vehicle to same client) */}
+                        {showNewVehicleForm && (
+                            <form
+                                onSubmit={handleQuickCreateVehicle}
+                                className="p-6 md:p-8 rounded-2xl bg-amber-400/[0.04] dark:bg-amber-400/[0.03] border border-amber-400/30 space-y-5 animate-in fade-in duration-200"
+                            >
+                                <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-white/10 pb-3">
+                                    <div>
+                                        <h4 className="text-sm font-display font-black text-slate-900 dark:text-white uppercase tracking-wider">
+                                            Register New Vehicle for {selectedClient?.full_name}
+                                        </h4>
+                                        <p className="text-xs text-slate-600 dark:text-slate-400 font-bold uppercase tracking-widest mt-0.5">
+                                            Once registered, you will automatically continue to Work Order Parameters
+                                        </p>
+                                    </div>
+                                    {vehicles.length > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowNewVehicleForm(false)}
+                                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-white"
+                                        >
+                                            <X size={16} />
+                                        </button>
+                                    )}
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+                                    <div className="space-y-1.5">
+                                        <label className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                                            Make *
+                                        </label>
+                                        <input
+                                            type="text"
+                                            required
+                                            className="input-glass"
+                                            placeholder="e.g. Hyundai"
+                                            value={newVehicleData.make}
+                                            onChange={(e) => setNewVehicleData({ ...newVehicleData, make: e.target.value })}
+                                            autoFocus
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                                            Model *
+                                        </label>
+                                        <input
+                                            type="text"
+                                            required
+                                            className="input-glass"
+                                            placeholder="e.g. Elantra"
+                                            value={newVehicleData.model}
+                                            onChange={(e) => setNewVehicleData({ ...newVehicleData, model: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                                            Year *
+                                        </label>
+                                        <input
+                                            type="number"
+                                            required
+                                            className="input-glass font-mono"
+                                            value={newVehicleData.year}
+                                            onChange={(e) => setNewVehicleData({ ...newVehicleData, year: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                                            License Plate
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="input-glass font-mono"
+                                            dir="auto"
+                                            placeholder="أ ب ج ١٢٣"
+                                            value={newVehicleData.license_plate}
+                                            onChange={(e) => setNewVehicleData({ ...newVehicleData, license_plate: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                                            VIN (Optional)
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="input-glass font-mono uppercase"
+                                            placeholder="17-char VIN"
+                                            value={newVehicleData.vin}
+                                            onChange={(e) => setNewVehicleData({ ...newVehicleData, vin: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                                            Mileage (KM)
+                                        </label>
+                                        <input
+                                            type="number"
+                                            className="input-glass font-mono"
+                                            placeholder="e.g. 65000"
+                                            value={newVehicleData.current_mileage}
+                                            onChange={(e) => setNewVehicleData({ ...newVehicleData, current_mileage: e.target.value })}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center justify-end gap-3 pt-2">
+                                    {vehicles.length > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowNewVehicleForm(false)}
+                                            className="btn-secondary text-xs"
+                                        >
+                                            CANCEL
+                                        </button>
+                                    )}
+                                    <button
+                                        type="submit"
+                                        disabled={savingQuickVehicle}
+                                        className="btn-primary text-xs"
+                                    >
+                                        <Car size={15} />
+                                        {savingQuickVehicle ? 'SAVING VEHICLE...' : 'REGISTER VEHICLE & CONTINUE WORK ORDER'}
+                                    </button>
+                                </div>
+                            </form>
+                        )}
 
                         <div>
                             <h3 className="text-lg font-display font-black text-slate-900 dark:text-white uppercase tracking-widest mb-1">
@@ -248,6 +736,9 @@ const ServiceRequestForm = () => {
                                     key={vehicle.id}
                                     onClick={() => {
                                         setSelectedVehicle(vehicle);
+                                        if (!mileage && vehicle.current_mileage) {
+                                            setMileage(String(vehicle.current_mileage));
+                                        }
                                         setStep(3);
                                     }}
                                     className="p-6 bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/5 hover:border-amber-400/50 hover:bg-slate-100 dark:hover:bg-white/[0.04] rounded-2xl flex flex-col justify-between cursor-pointer transition-all duration-200 group active:scale-[0.99]"

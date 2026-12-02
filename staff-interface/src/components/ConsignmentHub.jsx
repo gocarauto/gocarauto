@@ -6,6 +6,7 @@ import {
     CheckCircle, Clock, AlertCircle, Plus, Search, Tag,
     TrendingUp, FileText, X, ArrowRight, UserCheck, Eye
 } from 'lucide-react';
+import SearchableSelect from './SearchableSelect';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
@@ -724,27 +725,24 @@ const ConsignmentHub = () => {
                                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                                         Select Vehicle
                                     </label>
-                                    <select
-                                        required
+                                    <SearchableSelect
+                                        options={vehiclesList}
                                         value={createForm.vehicleId}
-                                        onChange={(e) => {
-                                            const vId = e.target.value;
-                                            const selectedVeh = vehiclesList.find(v => String(v.id) === String(vId));
+                                        onChange={(vId, selectedVeh) => {
                                             setCreateForm({
                                                 ...createForm,
                                                 vehicleId: vId,
                                                 clientId: selectedVeh ? selectedVeh.client_id : createForm.clientId
                                             });
                                         }}
-                                        className="w-full px-4 py-2.5 bg-slate-50 dark:bg-black/50 border border-slate-300 dark:border-white/10 rounded-xl text-slate-900 dark:text-white text-xs focus:outline-none focus:border-amber-400 cursor-pointer"
-                                    >
-                                        <option value="">-- Choose Vehicle from Fleet --</option>
-                                        {vehiclesList.map(v => (
-                                            <option key={v.id} value={v.id}>
-                                                {v.year} {v.make} {v.model} ({v.license_plate}) - Owner: {v.client_name || `Client #${v.client_id}`}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        getOptionValue={(v) => v.id}
+                                        getOptionLabel={(v) => `${v.year} ${v.make} ${v.model}`}
+                                        getOptionSublabel={(v) => `${v.license_plate || 'No Plate'} • ${v.client_name || `Client #${v.client_id}`}`}
+                                        getSearchText={(v) => `${v.year} ${v.make} ${v.model} ${v.license_plate || ''} ${v.client_name || ''}`}
+                                        placeholder="SEARCH VEHICLE BY MAKE, MODEL, PLATE OR OWNER..."
+                                        emptyMessage="No matching vehicles found"
+                                        required
+                                    />
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-3">

@@ -4,6 +4,14 @@ All notable changes to the GoCar Auto platform are documented in this file.
 
 ## [Unreleased] - 2026-12-02
 
+### Streamlined Work Order Intake & Searchable Client/Vehicle Selectors
+- **Unified Work Order Intake (`staff-interface/src/components/ServiceRequestForm.jsx`):**
+  - Replaced external `/customers/new` and `/vehicles/new` redirects with inline **Quick-Register Client & Vehicle** and **Register New Vehicle** forms directly inside the Work Order wizard.
+  - Selecting a client with zero vehicles now advances directly to Step 2 with the inline Vehicle Registration form open instead of blocking with an error.
+  - Registering a new client (with optional first vehicle) or adding another vehicle to an existing client automatically selects the new client/vehicle and advances straight to **Step 3 (Work Order Parameters)** to continue the work order seamlessly.
+- **Searchable Selectors (`staff-interface/src/components/SearchableSelect.jsx`):**
+  - Created a reusable `SearchableSelect` search-bar component and replaced native `<select>` client/vehicle dropdowns in `VehicleForm.jsx` (also adding `?clientId=` prefill support), `CustomerForm.jsx` (referred-by client), `ServiceRemindersModule.jsx` (client & vehicle), `ReminderManager.jsx` (vehicle), and `ConsignmentHub.jsx` (vehicle).
+
 ### Bulk Import & Service Record Ordering Fix
 - **Backend Queries (`controllers/serviceRequestController.js`, `controllers/serviceRecordController.js`, `controllers/financialController.js`):**
   - Added explicit `ORDER BY sr.id ASC` to `getRequestById`, `downloadInvoicePDF`, and `getInvoiceView`, and `ORDER BY sr.service_date DESC, sr.id ASC` to `getAllRecords`.

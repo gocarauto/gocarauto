@@ -8,6 +8,7 @@ import {
     ExternalLink, ArrowRight, History, Sparkles
 } from 'lucide-react';
 import { formatDate } from '../utils/dateUtils';
+import SearchableSelect from './SearchableSelect';
 
 // ─── Normalization & Translation Helpers ──────────────────────────────────────────
 export const normalizeServiceType = (type) => {
@@ -1380,39 +1381,35 @@ const ServiceRemindersModule = () => {
                         <form onSubmit={handleCreateNewReminder} className="space-y-4">
                             <div>
                                 <label className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-widest block mb-1">Select Client</label>
-                                <select 
-                                    className="input-glass text-xs w-full bg-slate-50 dark:bg-black/40 border-slate-300 dark:border-white/10 text-slate-900 dark:text-white"
+                                <SearchableSelect
+                                    options={allClients}
                                     value={newReminderForm.clientId}
-                                    onChange={e => handleClientChange(e.target.value)}
+                                    onChange={(val) => handleClientChange(val)}
+                                    getOptionValue={(c) => c.id}
+                                    getOptionLabel={(c) => c.full_name}
+                                    getOptionSublabel={(c) => c.phone}
+                                    getSearchText={(c) => `${c.full_name} ${c.phone} ${c.id}`}
+                                    placeholder="SEARCH CLIENT BY NAME OR PHONE..."
+                                    emptyMessage="No matching clients found"
                                     required
-                                >
-                                    <option value="" className="bg-white dark:bg-[#12141c]">-- Choose Customer --</option>
-                                    {allClients.map(c => (
-                                        <option key={c.id} value={c.id} className="bg-white dark:bg-[#12141c]">
-                                            {c.full_name} ({c.phone})
-                                        </option>
-                                    ))}
-                                </select>
+                                />
                             </div>
 
                             <div>
                                 <label className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-widest block mb-1">Select Vehicle Asset</label>
-                                <select 
-                                    className="input-glass text-xs w-full bg-slate-50 dark:bg-black/40 border-slate-300 dark:border-white/10 text-slate-900 dark:text-white"
+                                <SearchableSelect
+                                    options={clientVehicles}
                                     value={newReminderForm.vehicleId}
-                                    onChange={e => setNewReminderForm(prev => ({ ...prev, vehicleId: e.target.value }))}
+                                    onChange={(val) => setNewReminderForm(prev => ({ ...prev, vehicleId: val }))}
+                                    getOptionValue={(v) => v.id}
+                                    getOptionLabel={(v) => `${v.make} ${v.model}`}
+                                    getOptionSublabel={(v) => v.license_plate || 'No Plate'}
+                                    getSearchText={(v) => `${v.make} ${v.model} ${v.license_plate || ''} ${v.vin || ''}`}
+                                    placeholder={!newReminderForm.clientId ? 'First select a customer...' : clientVehicles.length === 0 ? 'No vehicles registered for client' : 'SEARCH VEHICLE BY MAKE, MODEL OR PLATE...'}
+                                    emptyMessage="No matching vehicles found"
                                     disabled={!newReminderForm.clientId || clientVehicles.length === 0}
                                     required
-                                >
-                                    <option value="" className="bg-white dark:bg-[#12141c]">
-                                        {!newReminderForm.clientId ? '-- First Select a Customer --' : clientVehicles.length === 0 ? 'No vehicles registered for client' : '-- Choose Vehicle --'}
-                                    </option>
-                                    {clientVehicles.map(v => (
-                                        <option key={v.id} value={v.id} className="bg-white dark:bg-[#12141c]">
-                                            {v.make} {v.model} ({v.license_plate || 'No Plate'})
-                                        </option>
-                                    ))}
-                                </select>
+                                />
                             </div>
 
                             <div className="grid grid-cols-2 gap-3">

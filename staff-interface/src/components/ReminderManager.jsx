@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../utils/api';
 import { Calendar, Plus, Trash2, Bell, MessageCircle, AlertCircle, Clock } from 'lucide-react';
 import { formatDate, isOverdue } from '../utils/dateUtils';
+import SearchableSelect from './SearchableSelect';
 
 const ReminderManager = ({ clientId, vehicles }) => {
     const [reminders, setReminders] = useState([]);
@@ -98,19 +99,18 @@ const ReminderManager = ({ clientId, vehicles }) => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <label className="text-xs font-black text-slate-500 dark:text-gray-400 uppercase tracking-widest">Vehicle Asset</label>
-                            <select 
-                                className="input-glass h-10 py-0 text-xs bg-slate-50 dark:bg-black/40 border-slate-300 dark:border-white/10 text-slate-900 dark:text-white"
+                            <SearchableSelect
+                                options={vehicles}
                                 value={formData.vehicleId}
-                                onChange={e => setFormData({...formData, vehicleId: e.target.value})}
+                                onChange={(val) => setFormData({ ...formData, vehicleId: val })}
+                                getOptionValue={(v) => v.id}
+                                getOptionLabel={(v) => `${v.make} ${v.model}`}
+                                getOptionSublabel={(v) => v.license_plate || ''}
+                                getSearchText={(v) => `${v.make} ${v.model} ${v.license_plate || ''}`}
+                                placeholder="SEARCH VEHICLE..."
+                                emptyMessage="No matching vehicles found"
                                 required
-                            >
-                                <option value="" className="bg-white dark:bg-gray-900">Select Vehicle...</option>
-                                {vehicles.map(v => (
-                                    <option key={v.id} value={v.id} className="bg-white dark:bg-gray-900">
-                                        {v.make} {v.model} {v.license_plate ? `(${v.license_plate})` : ''}
-                                    </option>
-                                ))}
-                            </select>
+                            />
                         </div>
                         <div className="space-y-2">
                             <label className="text-xs font-black text-slate-500 dark:text-gray-400 uppercase tracking-widest">Maintenance Scope</label>

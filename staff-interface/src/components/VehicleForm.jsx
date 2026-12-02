@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import api from '../utils/api';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import { Wrench, Crosshair, Save, X, AlertTriangle, Car as CarIcon, User, ShieldCheck, Gauge, Hash, Calendar } from 'lucide-react';
+import SearchableSelect from './SearchableSelect';
 
 const VehicleForm = () => {
     const { id } = useParams();
+    const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const isEditMode = !!id;
+    const preselectedClientId = searchParams.get('clientId') || '';
 
     const [formData, setFormData] = useState({
-        client_id: '',
+        client_id: preselectedClientId,
         make: '',
         model: '',
         year: new Date().getFullYear(),
@@ -188,21 +191,19 @@ const VehicleForm = () => {
                                         <label htmlFor="vehicle-client-id" className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                                             <span>Registered Client *</span>
                                         </label>
-                                        <select
+                                        <SearchableSelect
                                             id="vehicle-client-id"
-                                            name="client_id"
+                                            options={clients}
                                             value={formData.client_id}
-                                            onChange={handleChange}
+                                            onChange={(val) => setFormData(prev => ({ ...prev, client_id: val }))}
+                                            getOptionValue={(c) => c.id}
+                                            getOptionLabel={(c) => c.full_name}
+                                            getOptionSublabel={(c) => c.phone}
+                                            getSearchText={(c) => `${c.full_name} ${c.phone} ${c.id}`}
+                                            placeholder="SEARCH CLIENT BY NAME OR PHONE..."
+                                            emptyMessage="No matching clients found"
                                             required
-                                            className="input-glass appearance-none bg-slate-50 dark:bg-black/40 text-slate-900 dark:text-white font-medium"
-                                        >
-                                            <option value="" className="bg-white text-slate-600 dark:bg-neutral-900 dark:text-slate-400">SELECT CLIENT FROM REGISTRY...</option>
-                                            {clients.map(c => (
-                                                <option key={c.id} value={c.id} className="bg-white text-slate-900 dark:bg-neutral-900 dark:text-white">
-                                                    {c.full_name} ({c.phone})
-                                                </option>
-                                            ))}
-                                        </select>
+                                        />
                                     </div>
 
                                     {selectedClient ? (

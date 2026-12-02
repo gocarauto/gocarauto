@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../utils/api';
 import { useNavigate, useParams } from 'react-router-dom';
 import { UserPlus, Settings, Save, X, AlertTriangle, ShieldCheck, Phone, Mail, MapPin, Share2, FileText, CheckCircle2 } from 'lucide-react';
+import SearchableSelect from './SearchableSelect';
 
 const CustomerForm = () => {
     const { id } = useParams();
@@ -246,22 +247,18 @@ const CustomerForm = () => {
                                         <label htmlFor="customer-referred-by" className="text-xs font-black uppercase tracking-widest text-amber-500 dark:text-amber-400 flex items-center gap-1.5">
                                             <span>⭐ Referred By Existing Client</span>
                                         </label>
-                                        <select
+                                        <SearchableSelect
                                             id="customer-referred-by"
-                                            name="referred_by_client_id"
+                                            options={existingClients.filter(c => !id || c.id !== parseInt(id, 10))}
                                             value={formData.referred_by_client_id}
-                                            onChange={handleChange}
-                                            className="input-glass appearance-none bg-slate-50 dark:bg-black/40 border-amber-500/30 text-slate-900 dark:text-white"
-                                        >
-                                            <option value="" className="bg-white text-slate-600 dark:bg-neutral-900 dark:text-slate-400">-- NO REFERRING CLIENT LINKED --</option>
-                                            {existingClients
-                                                .filter(c => !id || c.id !== parseInt(id, 10))
-                                                .map(c => (
-                                                    <option key={c.id} value={c.id} className="bg-white text-slate-900 dark:bg-neutral-900 dark:text-white">
-                                                        {c.full_name} ({c.phone})
-                                                    </option>
-                                                ))}
-                                        </select>
+                                            onChange={(val) => setFormData(prev => ({ ...prev, referred_by_client_id: val }))}
+                                            getOptionValue={(c) => c.id}
+                                            getOptionLabel={(c) => c.full_name}
+                                            getOptionSublabel={(c) => c.phone}
+                                            getSearchText={(c) => `${c.full_name} ${c.phone} ${c.id}`}
+                                            placeholder="SEARCH REFERRING CLIENT (OPTIONAL)..."
+                                            emptyMessage="No matching clients found"
+                                        />
                                         <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">Links this new client to their referrer for network LTV attribution</p>
                                     </div>
 
