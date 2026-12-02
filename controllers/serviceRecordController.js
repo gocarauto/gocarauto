@@ -26,7 +26,7 @@ const serviceRecordController = {
                 params.push(requestId);
             }
 
-            query += ' ORDER BY sr.service_date DESC';
+            query += ' ORDER BY sr.service_date DESC, sr.id ASC';
 
             const records = await database.query(query, params);
             res.json({ success: true, data: records });

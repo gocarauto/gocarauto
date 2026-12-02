@@ -2,6 +2,20 @@
 
 All notable changes to the GoCar Auto platform are documented in this file.
 
+## [Unreleased] - 2026-12-02
+
+### Bulk Import & Service Record Ordering Fix
+- **Backend Queries (`controllers/serviceRequestController.js`, `controllers/serviceRecordController.js`, `controllers/financialController.js`):**
+  - Added explicit `ORDER BY sr.id ASC` to `getRequestById`, `downloadInvoicePDF`, and `getInvoiceView`, and `ORDER BY sr.service_date DESC, sr.id ASC` to `getAllRecords`.
+  - Prevents SQLite from returning line items ordered by `item_id` (via `idx_service_records_req_item`) instead of the exact parsed/insertion order when bulk-importing mixed new and pre-existing catalog items.
+- **Tests (`tests/bulk-import-order.test.js`):** Added regression test verifying `bulkCreateOrEnsure` -> `bulkCreateRecords` -> `getRequestById` & `getAllRecords` preserve exact parsed item order.
+
+## [Unreleased] - 2026-12-01
+
+### Security Remediation (Agent Shield Findings)
+- **CI Workflow (`.github/workflows/valdoz.yml`):** Replaced `curl -Lsf https://astral.sh/uv/install.sh | sh` with the official `astral-sh/setup-uv@v5` GitHub Action to eliminate unverified remote script execution (`EXEC-001`).
+- **Docker Compose (`docker-compose.yml`):** Replaced the `./.env:/app/.env` volume bind-mount on `backend` with `env_file: - .env` so environment variables are injected without exposing the `.env` file inside `/app` (`CRED-001`).
+
 ## [Unreleased] - 2026-11-30
 
 ### Customer WhatsApp Portal Invite Tracking & Bulk Dispatch Queue

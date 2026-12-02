@@ -8,7 +8,6 @@ services:
     volumes:
       - ./database:/app/database
       - ./public:/app/public
-      - ./.env:/app/.env
       - ./routes:/app/routes
       - ./utils:/app/utils
       - ./middleware:/app/middleware
@@ -16,6 +15,8 @@ services:
       - ./config:/app/config
       - ./server.js:/app/server.js
       - ./package.json:/app/package.json
+    env_file:
+      - .env
     environment:
       - NODE_ENV=development
     command: npm run dev

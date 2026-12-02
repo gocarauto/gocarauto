@@ -111,7 +111,8 @@ const serviceRequestController = {
                 `SELECT sr.*, si.item_name, si.item_name_ar, si.category
                  FROM service_records sr
                  LEFT JOIN service_items si ON sr.item_id = si.id
-                 WHERE sr.request_id = ?`,
+                 WHERE sr.request_id = ?
+                 ORDER BY sr.id ASC`,
                 [req.params.id]
             );
 
