@@ -17,6 +17,7 @@ describe('Security Audit Regression & Fixes Verification', () => {
     let testStaffId;
 
     before(async () => {
+        process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_secret';
         await database.connect();
 
         // Clean up any stale records from interrupted prior runs
