@@ -48,12 +48,14 @@ const serviceRecordController = {
                 return res.status(400).json({ error: 'Missing required fields' });
             }
 
-            const totalPrice = parseFloat(quantity) * parseFloat(unitPrice);
+            const qty = parseFloat(quantity) || 1;
+            const price = parseFloat(unitPrice) || 0;
+            const totalPrice = qty * price;
 
             const result = await database.run(
                 `INSERT INTO service_records (request_id, service_date, mileage, user_id, item_id, quantity, unit_price, total_price, notes)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [requestId, serviceDate || new Date().toISOString().split('T')[0], mileage, userId, itemId, quantity, unitPrice, totalPrice, notes]
+                [requestId, serviceDate || new Date().toISOString().split('T')[0], mileage ?? null, userId ?? null, itemId, qty, price, totalPrice, notes ?? null]
             );
 
             res.status(201).json({ success: true, data: { id: result.id, totalPrice } });
@@ -83,13 +85,15 @@ const serviceRecordController = {
 
                 for (const item of items) {
                     const { itemId, quantity, unitPrice, notes } = item;
-                    const totalPrice = parseFloat(quantity) * parseFloat(unitPrice);
+                    const qty = parseFloat(quantity) || 1;
+                    const price = parseFloat(unitPrice) || 0;
+                    const totalPrice = qty * price;
                     grandTotal += totalPrice;
 
                     const result = await database.run(
                         `INSERT INTO service_records (request_id, service_date, mileage, user_id, item_id, quantity, unit_price, total_price, notes)
                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                        [requestId, serviceDate || new Date().toISOString().split('T')[0], mileage, userId, itemId, quantity, unitPrice, totalPrice, notes],
+                        [requestId, serviceDate || new Date().toISOString().split('T')[0], mileage ?? null, userId ?? null, itemId, qty, price, totalPrice, notes ?? null],
                         tx
                     );
 
@@ -114,13 +118,15 @@ const serviceRecordController = {
     updateRecord: async (req, res) => {
         try {
             const { quantity, unitPrice, notes } = req.body;
-            const totalPrice = parseFloat(quantity) * parseFloat(unitPrice);
+            const qty = parseFloat(quantity) || 1;
+            const price = parseFloat(unitPrice) || 0;
+            const totalPrice = qty * price;
 
             const result = await database.run(
                 `UPDATE service_records 
                  SET quantity = ?, unit_price = ?, total_price = ?, notes = ?, updated_at = CURRENT_TIMESTAMP
                  WHERE id = ?`,
-                [quantity, unitPrice, totalPrice, notes, req.params.id]
+                [qty, price, totalPrice, notes ?? null, req.params.id]
             );
 
             if (result.changes === 0) {

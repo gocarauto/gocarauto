@@ -368,12 +368,19 @@ class Database {
     }
 
     /**
+     * Normalize undefined bind parameters to null for mysql2 compatibility.
+     */
+    _sanitizeParams(params) {
+        return Array.isArray(params) ? params.map(p => (p === undefined ? null : p)) : [];
+    }
+
+    /**
      * Run a query (SELECT multiple).
      */
     async query(sql, params = [], tx = null) {
         if (DB_TYPE === 'mysql') {
             const client = tx || this.client;
-            const [rows] = await client.execute(sql, params);
+            const [rows] = await client.execute(sql, this._sanitizeParams(params));
             return rows;
         }
 
@@ -395,7 +402,7 @@ class Database {
     async get(sql, params = [], tx = null) {
         if (DB_TYPE === 'mysql') {
             const client = tx || this.client;
-            const [rows] = await client.execute(sql, params);
+            const [rows] = await client.execute(sql, this._sanitizeParams(params));
             return rows[0] || undefined;
         }
 
@@ -417,7 +424,7 @@ class Database {
     async run(sql, params = [], tx = null) {
         if (DB_TYPE === 'mysql') {
             const client = tx || this.client;
-            const [result] = await client.execute(sql, params);
+            const [result] = await client.execute(sql, this._sanitizeParams(params));
             return { id: result.insertId, changes: result.affectedRows };
         }
 

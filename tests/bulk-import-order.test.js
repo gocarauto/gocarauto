@@ -131,4 +131,11 @@ describe('Bulk Import & Service Record Ordering', () => {
             'getAllRecords must preserve insertion order for records on the same service_date'
         );
     });
+
+    test('database._sanitizeParams converts undefined to null for mysql2 compatibility', () => {
+        assert.deepEqual(
+            database._sanitizeParams([1, undefined, 'notes', null, 0]),
+            [1, null, 'notes', null, 0]
+        );
+    });
 });

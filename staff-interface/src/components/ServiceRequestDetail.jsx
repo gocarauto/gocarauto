@@ -339,7 +339,7 @@ const ServiceRequestDetail = () => {
             setWhatsappText('');
         } catch (err) {
             console.error('Bulk add error:', err);
-            alert('Failed to save bulk items.');
+            alert(err.response?.data?.error || 'Failed to save bulk items.');
         } finally {
             setSubmitting(false);
         }

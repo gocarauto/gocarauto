@@ -4,6 +4,12 @@ All notable changes to the GoCar Auto platform are documented in this file.
 
 ## [Unreleased] - 2026-12-02
 
+### MySQL/TiDB Bulk Save Bind-Parameter Fix
+- **Database & Controller (`database/db.js`, `controllers/serviceRecordController.js`, `staff-interface/src/components/ServiceRequestDetail.jsx`):**
+  - Added `_sanitizeParams()` in `database/db.js` for MySQL `query`, `get`, and `run` so `undefined` bind parameters are normalized to `null` (preventing `mysql2` from throwing `Bind parameters must not contain undefined` on TiDB Cloud when optional fields like `mileage` or `notes` are omitted).
+  - Normalized `mileage ?? null`, `userId ?? null`, `notes ?? null`, and numeric `quantity`/`unitPrice` defaults in `serviceRecordController.js` (`createRecord`, `bulkCreateRecords`, `updateRecord`).
+  - Updated `ServiceRequestDetail.jsx` `handleBulkAdd` alert to surface `err.response?.data?.error` if an error occurs.
+
 ### Streamlined Work Order Intake & Searchable Client/Vehicle Selectors
 - **Unified Work Order Intake (`staff-interface/src/components/ServiceRequestForm.jsx`):**
   - Replaced external `/customers/new` and `/vehicles/new` redirects with inline **Quick-Register Client & Vehicle** and **Register New Vehicle** forms directly inside the Work Order wizard.
