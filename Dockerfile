@@ -20,6 +20,9 @@ RUN npm install
 # Copy application files
 COPY --chown=node:node . .
 
+# Ensure /app and writable runtime directories are owned by non-root node user
+RUN mkdir -p /app/storage/customer_documents /app/backups/db && chown -R node:node /app
+
 USER node
 
 # Expose API port

@@ -2,6 +2,13 @@
 
 All notable changes to the GoCar Auto platform are documented in this file.
 
+## [Unreleased] - 2026-12-06
+
+### Render Docker Startup Permission Fix (`EACCES`)
+- **Docker (`Dockerfile`) & Upload Route (`routes/customer-documents.js`):**
+  - Pre-created `/app/storage/customer_documents` and `/app/backups/db` and ran `chown -R node:node /app` before switching to `USER node` so Render container startup no longer crashes with `EACCES: permission denied, mkdir '/app/storage/customer_documents'`.
+  - Added a `/tmp/gocar_customer_documents` fallback in `routes/customer-documents.js` so upload directory initialization never blocks server boot.
+
 ## [Unreleased] - 2026-12-02
 
 ### CI Fix (`tests/security-fixes.test.js`)

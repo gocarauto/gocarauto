@@ -8,9 +8,17 @@ import { verifyToken, isCustomer } from '../middleware/auth.js';
 const router = express.Router();
 
 // GOCAR-SEC-02: Store private customer documents in non-public storage directory
-const uploadDir = path.join(process.cwd(), 'storage/customer_documents');
-if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
+let uploadDir = path.join(process.cwd(), 'storage/customer_documents');
+try {
+    if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+    }
+} catch (err) {
+    console.warn('Primary storage dir not writable, falling back to /tmp/gocar_customer_documents:', err.message);
+    uploadDir = '/tmp/gocar_customer_documents';
+    if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+    }
 }
 
 // WHY: Safe local disk storage for customer documents (PDFs, registrations, licenses)
