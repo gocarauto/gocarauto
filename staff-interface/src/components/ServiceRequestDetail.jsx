@@ -156,10 +156,10 @@ const ServiceRequestDetail = () => {
             if (newStatus === 'Completed' || newStatus === 'Complete' || newStatus === 'Invoiced') {
                 const detectedRules = [];
                 const rules = [
-                    { match: ['engine oil', 'زيت موتور', 'زيت ١٠٠٠٠', 'زيت 10000', 'زيت توتال', 'زيت شيل', 'زيت كوارتز'], type: 'تغيير زيت الموتور', months: 8, km: 10000 },
-                    { match: ['transmission', 'فتيس'], type: 'تغيير زيت الفتيس', months: 24, km: 30000 },
-                    { match: ['brake fluid', 'زيت فرامل', 'زيت باور'], type: 'تغيير زيت الفرامل', months: 24, km: 40000 },
-                    { match: ['coolant', 'مياه ردياتير', 'مياه خضراء', 'مياه حمراء'], type: 'تغيير مياه التبريد', months: 24, km: 40000 },
+                    { match: ['transmission', 'فتيس', 'جير', 'ناقل', 'atf', 'cvt'], type: 'تغيير زيت الفتيس', months: 24, km: 30000 },
+                    { match: ['engine oil', 'زيت موتور', 'زيت الموتور', 'زيت محرك', 'زيت المحرك', 'زيت ١٠٠٠٠', 'زيت 10000', 'زيت ٥٠٠٠', 'زيت 5000', 'زيت ٧٠٠٠', 'زيت 7000', 'زيت توتال', 'زيت شيل', 'زيت كوارتز', 'زيت موبيل', 'زيت مانول', 'زيت كاسترول', 'ليكويمولي', 'تغيير زيت', 'غيار زيت', '5w30', '5w40', '10w40', '0w20'], type: 'تغيير زيت الموتور', months: 8, km: 10000 },
+                    { match: ['brake fluid', 'زيت فرامل', 'زيت باور', 'زيت باكم'], type: 'تغيير زيت الفرامل', months: 24, km: 40000 },
+                    { match: ['coolant', 'مياه ردياتير', 'مياه رادياتير', 'مياه تبريد', 'مياه خضراء', 'مياه حمراء'], type: 'تغيير مياه التبريد', months: 24, km: 40000 },
                     { match: ['filter', 'فلتر هواء', 'فلتر تكييف', 'فيلتر'], type: 'تغيير الفلاتر', months: 12, km: 15000 }
                 ];
                 
@@ -175,21 +175,23 @@ const ServiceRequestDetail = () => {
                 });
 
                 if (detectedRules.length > 0) {
-                    const targetRule = detectedRules[0];
-                    try {
-                        const dupRes = await api.get(`/reminders/check?vehicleId=${request.vehicle_id}&serviceType=${encodeURIComponent(targetRule.type)}`);
-                        if (!dupRes.data.data.exists) {
-                            const requestDateStr = request.request_date ? request.request_date.split('T')[0] : new Date().toISOString().split('T')[0];
-                            setReminderForm({
-                                serviceType: targetRule.type,
-                                intervalMonths: targetRule.months,
-                                intervalKm: targetRule.km,
-                                notes: `Auto-detected from service request #${id}\nLast done: ${requestDateStr}`
-                            });
-                            setShowReminderModal(true);
+                    const requestDateStr = request.request_date ? request.request_date.split('T')[0] : new Date().toISOString().split('T')[0];
+                    for (const targetRule of detectedRules) {
+                        try {
+                            const dupRes = await api.get(`/reminders/check?vehicleId=${request.vehicle_id}&serviceType=${encodeURIComponent(targetRule.type)}`);
+                            if (!dupRes.data.data.exists) {
+                                setReminderForm({
+                                    serviceType: targetRule.type,
+                                    intervalMonths: targetRule.months,
+                                    intervalKm: targetRule.km,
+                                    notes: `Auto-detected from service request #${id}\nLast done: ${requestDateStr}`
+                                });
+                                setShowReminderModal(true);
+                                break;
+                            }
+                        } catch (e) {
+                            console.error('Duplicate check failed', e);
                         }
-                    } catch (e) {
-                        console.error('Duplicate check failed', e);
                     }
                 }
             }
@@ -424,7 +426,7 @@ const ServiceRequestDetail = () => {
     if (!request) return <div className="p-20 text-center text-slate-600 dark:text-slate-400 uppercase font-black">MISSION DATA NOT FOUND.</div>;
 
     const vehicleParts = request.vehicle_info ? request.vehicle_info.split(' ') : ['Generic', 'Vehicle'];
-    const totalAmount = records.reduce((sum, r) => sum + (r.total_price || 0), 0);
+    const totalAmount = records.reduce((sum, r) => sum + (parseFloat(r.total_price) || 0), 0);
     const sketchBg = getVehicleSketch(vehicleParts[0], vehicleParts[1]) || '/sketches/generic-car.png';
     const isAdmin = user?.role === 'Admin';
     const canEditItems = (request.status !== 'Invoiced' && request.status !== 'Paid') || isAdmin;
@@ -499,13 +501,13 @@ const ServiceRequestDetail = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <StatCard title="Financial Exposure" value={`${(request.total_amount_due || totalAmount || 0).toLocaleString()} EGP`} sub={request.invoice_number ? 'Finalized Amount' : 'Current Ledger Total'} color="text-primary" />
+                <StatCard title="Financial Exposure" value={`${(parseFloat(request.total_amount_due) || totalAmount || 0).toLocaleString()} EGP`} sub={request.invoice_number ? 'Finalized Amount' : 'Current Ledger Total'} color="text-primary" />
                 <StatCard title="Mission Elapsed" value={`${request.days_open || 0} DAYS`} sub="Total Operational Time" color="text-blue-600 dark:text-blue-400" />
                 <StatCard title="Fleet Status" value={(request.status || 'N/A').toUpperCase()} sub="Current Phase" color="text-green-600 dark:text-green-400" />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-8">
-                <div className="space-y-8">
+                <div className="space-y-8 min-w-0">
                     <div className="glass-card overflow-hidden">
                         <div className="p-8 border-b border-slate-200 dark:border-white/5 flex justify-between items-center bg-slate-50 dark:bg-white/[0.01]">
                         <div className="flex items-center gap-3">

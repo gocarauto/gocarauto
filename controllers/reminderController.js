@@ -230,10 +230,19 @@ const reminderController = {
                     type = 'TRANS_OIL';
                 } else {
                     const name = ((row.item_name || '') + ' ' + (row.item_name_ar || '')).toLowerCase();
-                    if (name.includes('موتور') || name.includes('محرك') || name.includes('engine') || name.includes('motor') || name.includes('10000') || name.includes('5000')) {
-                        type = 'ENGINE_OIL';
-                    } else if (name.includes('فتيس') || name.includes('جير') || name.includes('transmission') || name.includes('gear') || name.includes('ناقل')) {
+                    const isBrakeOrPower = name.includes('فرامل') || name.includes('باور') || name.includes('باكم') || name.includes('brake') || name.includes('power');
+                    if (name.includes('فتيس') || name.includes('جير') || name.includes('transmission') || name.includes('gear') || name.includes('ناقل') || name.includes('atf') || name.includes('cvt')) {
                         type = 'TRANS_OIL';
+                    } else if (!isBrakeOrPower && (
+                        name.includes('موتور') || name.includes('محرك') || name.includes('engine') || name.includes('motor') ||
+                        name.includes('10000') || name.includes('5000') || name.includes('7000') ||
+                        name.includes('١٠٠٠٠') || name.includes('٥٠٠٠') || name.includes('٧٠٠٠') ||
+                        name.includes('5w') || name.includes('10w') || name.includes('0w') || name.includes('15w') ||
+                        name.includes('تغيير زيت') || name.includes('غيار زيت') ||
+                        name.includes('توتال') || name.includes('شيل') || name.includes('موبيل') || name.includes('مانول') || name.includes('كاسترول') || name.includes('كوارتز') || name.includes('ليكويمولي') ||
+                        name.includes('shell') || name.includes('mobil') || name.includes('total') || name.includes('castrol') || name.includes('mannol')
+                    )) {
+                        type = 'ENGINE_OIL';
                     }
                 }
                 if (!type) continue;

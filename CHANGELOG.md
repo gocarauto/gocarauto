@@ -4,6 +4,14 @@ All notable changes to the GoCar Auto platform are documented in this file.
 
 ## [Unreleased] - 2026-12-06
 
+### MySQL Decimal Totaling, Layout Overflow & Engine Oil Reminder Detection Fixes
+- **Work Order Detail (`staff-interface/src/components/ServiceRequestDetail.jsx`):**
+  - Parsed `r.total_price` and `request.total_amount_due` with `parseFloat(...)` when computing `totalAmount` and `Financial Exposure`, fixing string concatenation (`02800.003000.00...`) and `Platform Fee (Automated: NaN EGP)` caused by `mysql2` returning `DECIMAL(10,2)` columns as strings.
+  - Added `min-w-0` to the left ledger column in the `2fr_1fr` grid so wide content never pushes the right sidebar off-screen.
+  - Expanded engine oil detection keywords (Arabic/English variants, viscosities, and brands) and checked all detected rules instead of stopping at the first match.
+- **Reminder Fleet Scan (`controllers/reminderController.js`):**
+  - Expanded `ENGINE_OIL` keyword matching (Arabic numerals `٥٠٠٠`/`٧٠٠٠`/`١٠٠٠٠`, viscosities, and brands) while excluding brake/power steering fluids.
+
 ### Render Docker Startup Permission Fix (`EACCES`)
 - **Docker (`Dockerfile`) & Upload Route (`routes/customer-documents.js`):**
   - Pre-created `/app/storage/customer_documents` and `/app/backups/db` and ran `chown -R node:node /app` before switching to `USER node` so Render container startup no longer crashes with `EACCES: permission denied, mkdir '/app/storage/customer_documents'`.
