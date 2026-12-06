@@ -31,6 +31,7 @@ const ServiceRequestDetail = () => {
     });
 
     const [showReminderModal, setShowReminderModal] = useState(false);
+    const [reminderQueue, setReminderQueue] = useState([]);
     const [reminderForm, setReminderForm] = useState({
         serviceType: '',
         intervalMonths: 8,
@@ -176,28 +177,44 @@ const ServiceRequestDetail = () => {
 
                 if (detectedRules.length > 0) {
                     const requestDateStr = request.request_date ? request.request_date.split('T')[0] : new Date().toISOString().split('T')[0];
+                    const pendingQueue = [];
                     for (const targetRule of detectedRules) {
                         try {
                             const dupRes = await api.get(`/reminders/check?vehicleId=${request.vehicle_id}&serviceType=${encodeURIComponent(targetRule.type)}`);
                             if (!dupRes.data.data.exists) {
-                                setReminderForm({
+                                pendingQueue.push({
                                     serviceType: targetRule.type,
                                     intervalMonths: targetRule.months,
                                     intervalKm: targetRule.km,
                                     notes: `Auto-detected from service request #${id}\nLast done: ${requestDateStr}`
                                 });
-                                setShowReminderModal(true);
-                                break;
                             }
                         } catch (e) {
                             console.error('Duplicate check failed', e);
                         }
+                    }
+
+                    if (pendingQueue.length > 0) {
+                        setReminderQueue(pendingQueue);
+                        setReminderForm(pendingQueue[0]);
+                        setShowReminderModal(true);
                     }
                 }
             }
             fetchRequestDetails();
         } catch (error) {
             console.error('Error updating status:', error);
+        }
+    };
+
+    const advanceReminderQueue = () => {
+        const remaining = reminderQueue.slice(1);
+        if (remaining.length > 0) {
+            setReminderQueue(remaining);
+            setReminderForm(remaining[0]);
+        } else {
+            setReminderQueue([]);
+            setShowReminderModal(false);
         }
     };
 
@@ -215,7 +232,7 @@ const ServiceRequestDetail = () => {
                 intervalKm: parseInt(reminderForm.intervalKm),
                 intervalMonths: parseInt(reminderForm.intervalMonths)
             });
-            setShowReminderModal(false);
+            advanceReminderQueue();
         } catch (error) {
             console.error('Error creating reminder:', error);
             alert('Failed to set reminder.');
@@ -783,7 +800,9 @@ const ServiceRequestDetail = () => {
 
             {showReminderModal && <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/60 backdrop-blur-xl animate-in fade-in duration-300">
                 <div className="glass-card p-12 max-w-md w-full border-blue-500/20 bg-white dark:bg-[#121319]">
-                    <h3 className="text-2xl font-display font-black text-slate-900 dark:text-white uppercase tracking-tighter mb-2 text-left text-blue-600 dark:text-blue-400">Set Service Reminder</h3>
+                    <h3 className="text-2xl font-display font-black text-slate-900 dark:text-white uppercase tracking-tighter mb-2 text-left text-blue-600 dark:text-blue-400">
+                        Set Service Reminder{reminderQueue.length > 1 ? ` (${reminderQueue.length} remaining)` : ''}
+                    </h3>
                     <p className="text-xs text-slate-600 dark:text-slate-400 mb-8 text-left">We detected a service that requires a recurring reminder. You can customize the scope or details below.</p>
                     <div className="space-y-6">
                         <FormInput label="Service Scope" value={reminderForm.serviceType} onChange={e => setReminderForm({...reminderForm, serviceType: e.target.value})} />
@@ -792,7 +811,7 @@ const ServiceRequestDetail = () => {
                         <FormInput label="Internal Notes" value={reminderForm.notes} onChange={e => setReminderForm({...reminderForm, notes: e.target.value})} />
                     </div>
                     <div className="flex gap-4 mt-12 pt-8 border-t border-slate-200 dark:border-white/5">
-                         <button className="flex-1 btn-secondary text-xs" onClick={() => setShowReminderModal(false)}>SKIP</button>
+                         <button className="flex-1 btn-secondary text-xs" onClick={advanceReminderQueue}>SKIP</button>
                          <button className="flex-2 btn-primary text-xs bg-blue-500 text-black border-none" onClick={handleCreateReminder}>SET REMINDER</button>
                     </div>
                 </div>

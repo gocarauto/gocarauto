@@ -8,7 +8,7 @@ All notable changes to the GoCar Auto platform are documented in this file.
 - **Work Order Detail (`staff-interface/src/components/ServiceRequestDetail.jsx`):**
   - Parsed `r.total_price` and `request.total_amount_due` with `parseFloat(...)` when computing `totalAmount` and `Financial Exposure`, fixing string concatenation (`02800.003000.00...`) and `Platform Fee (Automated: NaN EGP)` caused by `mysql2` returning `DECIMAL(10,2)` columns as strings.
   - Added `min-w-0` to the left ledger column in the `2fr_1fr` grid so wide content never pushes the right sidebar off-screen.
-  - Expanded engine oil detection keywords (Arabic/English variants, viscosities, and brands) and checked all detected rules instead of stopping at the first match.
+  - Expanded engine oil detection keywords (Arabic/English variants, viscosities, and brands) and queued **all** detected non-duplicate reminders sequentially (`reminderQueue`) instead of stopping after the first match (so both Transmission Oil and Engine Oil are prompted when present in the same work order).
 - **Reminder Fleet Scan (`controllers/reminderController.js`):**
   - Expanded `ENGINE_OIL` keyword matching (Arabic numerals `٥٠٠٠`/`٧٠٠٠`/`١٠٠٠٠`, viscosities, and brands) while excluding brake/power steering fluids.
 
