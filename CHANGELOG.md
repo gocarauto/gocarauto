@@ -2,6 +2,17 @@
 
 All notable changes to the GoCar Auto platform are documented in this file.
 
+## [Unreleased] - 2026-12-13
+
+### Invoice Line-Item Replace/Delete & Deleted Invoice Number Reuse
+- **Backend (`controllers/serviceRecordController.js`, `controllers/financialController.js`):**
+  - Added `syncInvoiceIfPresent()` in `serviceRecordController.js` so adding, replacing, or deleting line items on an invoiced work order automatically recalculates `financial_transactions.service_fee`, `total_amount_due`, `payment_status`, and the maintenance ledger.
+  - Enhanced `updateRecord` (`PUT /api/service-records/:id`) to support replacing the item (`itemId` or `itemName` / `itemNameAr`) in addition to quantity, unit price, and notes.
+  - Updated `generateInvoice` in `financialController.js` to scan existing `INV-<year>-*` sequence numbers and reuse the lowest missing positive number (so deleting an invoice and re-issuing it reuses the deleted number instead of skipping +1).
+- **Staff UI (`staff-interface/src/components/ServiceRequestDetail.jsx`):**
+  - Added inline **Replace / Edit** (`Pencil`) and **Delete** (`Trash2`) actions to each row in the Operations Ledger table (including for Admin on invoiced work orders).
+- **Tests (`tests/invoice-edit-and-numbering.test.js`):** Added regression tests verifying item replacement, item deletion with automatic invoice resync, and deleted invoice number reuse.
+
 ## [Unreleased] - 2026-12-06
 
 ### MySQL Decimal Totaling, Layout Overflow & Engine Oil Reminder Detection Fixes

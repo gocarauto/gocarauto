@@ -6,7 +6,8 @@ import { getVehicleSketch } from '../utils/sketchHelper';
 import { formatDate } from '../utils/dateUtils';
 import { 
     Activity, Clock, User, Car, FileText, CheckCircle2, AlertCircle, 
-    Zap, ChevronRight, Wrench, ClipboardList, Info, Download, Trash2, MessageCircle
+    Zap, ChevronRight, Wrench, ClipboardList, Info, Download, Trash2, MessageCircle,
+    Pencil, Check, X
 } from 'lucide-react';
 
 const ServiceRequestDetail = () => {
@@ -57,6 +58,10 @@ const ServiceRequestDetail = () => {
 
     const [isEditingMileage, setIsEditingMileage] = useState(false);
     const [tempMileage, setTempMileage] = useState('');
+
+    const [editingRecordId, setEditingRecordId] = useState(null);
+    const [editRecordForm, setEditRecordForm] = useState({ itemName: '', itemNameAr: '', quantity: 1, unitPrice: 0, notes: '' });
+    const [savingRecordId, setSavingRecordId] = useState(null);
 
     const [users, setUsers] = useState([]);
     const [assignedTo, setAssignedTo] = useState('');
@@ -364,6 +369,67 @@ const ServiceRequestDetail = () => {
         }
     };
 
+    const startEditRecord = (record) => {
+        setEditingRecordId(record.id);
+        setEditRecordForm({
+            itemName: record.item_name || record.item_name_ar || '',
+            itemNameAr: record.item_name_ar || record.item_name || '',
+            quantity: parseFloat(record.quantity) || 1,
+            unitPrice: parseFloat(record.unit_price) || 0,
+            notes: record.notes || ''
+        });
+    };
+
+    const cancelEditRecord = () => {
+        setEditingRecordId(null);
+        setEditRecordForm({ itemName: '', itemNameAr: '', quantity: 1, unitPrice: 0, notes: '' });
+    };
+
+    const handleSaveRecord = async (recordId) => {
+        const name = (editRecordForm.itemName || '').trim();
+        if (!name) {
+            alert('Item name cannot be empty.');
+            return;
+        }
+        setSavingRecordId(recordId);
+        try {
+            await api.put(`/service-records/${recordId}`, {
+                itemName: name,
+                itemNameAr: (editRecordForm.itemNameAr || name).trim(),
+                quantity: parseFloat(editRecordForm.quantity) || 1,
+                unitPrice: parseFloat(editRecordForm.unitPrice) || 0,
+                notes: editRecordForm.notes
+            });
+            setEditingRecordId(null);
+            await fetchRequestDetails({ skipCache: true });
+        } catch (err) {
+            console.error('Error updating item:', err);
+            alert(err.response?.data?.error || 'Failed to update item.');
+        } finally {
+            setSavingRecordId(null);
+        }
+    };
+
+    const handleDeleteRecord = async (record) => {
+        const label = record.item_name_ar || record.item_name || 'this item';
+        if (!window.confirm(`Remove "${label}" from this work order?${request?.invoice_number ? '\n\nThe linked invoice total will be recalculated automatically.' : ''}`)) {
+            return;
+        }
+        setSavingRecordId(record.id);
+        try {
+            await api.delete(`/service-records/${record.id}`);
+            if (editingRecordId === record.id) {
+                setEditingRecordId(null);
+            }
+            await fetchRequestDetails({ skipCache: true });
+        } catch (err) {
+            console.error('Error deleting item:', err);
+            alert(err.response?.data?.error || 'Failed to delete item.');
+        } finally {
+            setSavingRecordId(null);
+        }
+    };
+
     const handleGenerateInvoice = async () => {
         try {
             const isUpdate = request.status === 'Invoiced' || request.status === 'Paid';
@@ -650,42 +716,147 @@ const ServiceRequestDetail = () => {
                             <thead>
                                 <tr className="border-b border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-white/[0.02]">
                                     <th className="px-8 py-4 text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-400 text-left">Component / Description</th>
-                                    <th className="px-8 py-4 text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-400 text-right">Qty</th>
-                                    <th className="px-8 py-4 text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-400 text-right">Unit Price</th>
-                                    <th className="px-8 py-4 text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-400 text-right">Subtotal</th>
+                                    <th className="px-6 py-4 text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-400 text-right">Qty</th>
+                                    <th className="px-6 py-4 text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-400 text-right">Unit Price</th>
+                                    <th className="px-6 py-4 text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-400 text-right">Subtotal</th>
+                                    {canEditItems && (
+                                        <th className="px-6 py-4 text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-400 text-right">Actions</th>
+                                    )}
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 dark:divide-white/5 font-bold uppercase tracking-tight">
                                 {records.length === 0 ? (
-                                    <tr><td colSpan="4" className="p-20 text-center text-slate-500 dark:text-slate-500 font-bold text-xs">NO ENTRIES RECORDED IN MISSION LOG.</td></tr>
+                                    <tr><td colSpan={canEditItems ? 5 : 4} className="p-20 text-center text-slate-500 dark:text-slate-500 font-bold text-xs">NO ENTRIES RECORDED IN MISSION LOG.</td></tr>
                                 ) : (
-                                    records.map(record => (
-                                        <tr key={record.id} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.01] transition-colors">
-                                            <td className="px-8 py-5 text-left">
-                                                <div className="text-slate-900 dark:text-white text-sm">{record.item_name}</div>
-                                                <div className="text-xs text-slate-600 dark:text-slate-400 font-mono mt-1" dir="rtl">{record.item_name_ar}</div>
-                                            </td>
-                                            <td className="px-8 py-5 text-right font-mono text-xs text-slate-700 dark:text-slate-300">{record.quantity}</td>
-                                            <td className="px-8 py-5 text-right font-mono text-xs text-slate-700 dark:text-slate-300">{(parseFloat(record.unit_price) || 0).toLocaleString()} EGP</td>
-                                            <td className="px-8 py-5 text-right text-primary">{(parseFloat(record.total_price) || 0).toLocaleString()} EGP</td>
-                                        </tr>
-                                    ))
+                                    records.map(record => {
+                                        const isEditingThis = editingRecordId === record.id;
+                                        const isBusy = savingRecordId === record.id;
+                                        return (
+                                            <tr key={record.id} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.01] transition-colors">
+                                                <td className="px-8 py-5 text-left">
+                                                    {isEditingThis ? (
+                                                        <input
+                                                            type="text"
+                                                            dir="auto"
+                                                            className="input-glass py-2 px-3 text-sm w-full min-w-[220px]"
+                                                            value={editRecordForm.itemName}
+                                                            onChange={(e) => setEditRecordForm({
+                                                                ...editRecordForm,
+                                                                itemName: e.target.value,
+                                                                itemNameAr: e.target.value
+                                                            })}
+                                                            placeholder="Item name / replacement..."
+                                                            autoFocus
+                                                        />
+                                                    ) : (
+                                                        <>
+                                                            <div className="text-slate-900 dark:text-white text-sm">{record.item_name}</div>
+                                                            <div className="text-xs text-slate-600 dark:text-slate-400 font-mono mt-1" dir="rtl">{record.item_name_ar}</div>
+                                                        </>
+                                                    )}
+                                                </td>
+                                                <td className="px-6 py-5 text-right font-mono text-xs text-slate-700 dark:text-slate-300">
+                                                    {isEditingThis ? (
+                                                        <input
+                                                            type="number"
+                                                            step="0.01"
+                                                            min="0.01"
+                                                            className="input-glass py-2 px-2 text-xs text-right w-20 ml-auto font-mono"
+                                                            value={editRecordForm.quantity}
+                                                            onChange={(e) => setEditRecordForm({ ...editRecordForm, quantity: e.target.value })}
+                                                        />
+                                                    ) : (
+                                                        record.quantity
+                                                    )}
+                                                </td>
+                                                <td className="px-6 py-5 text-right font-mono text-xs text-slate-700 dark:text-slate-300">
+                                                    {isEditingThis ? (
+                                                        <input
+                                                            type="number"
+                                                            step="0.01"
+                                                            min="0"
+                                                            className="input-glass py-2 px-2 text-xs text-right w-28 ml-auto font-mono"
+                                                            value={editRecordForm.unitPrice}
+                                                            onChange={(e) => setEditRecordForm({ ...editRecordForm, unitPrice: e.target.value })}
+                                                        />
+                                                    ) : (
+                                                        `${(parseFloat(record.unit_price) || 0).toLocaleString()} EGP`
+                                                    )}
+                                                </td>
+                                                <td className="px-6 py-5 text-right text-primary">
+                                                    {isEditingThis
+                                                        ? `${((parseFloat(editRecordForm.quantity) || 0) * (parseFloat(editRecordForm.unitPrice) || 0)).toLocaleString()} EGP`
+                                                        : `${(parseFloat(record.total_price) || 0).toLocaleString()} EGP`}
+                                                </td>
+                                                {canEditItems && (
+                                                    <td className="px-6 py-5 text-right">
+                                                        {isEditingThis ? (
+                                                            <div className="inline-flex items-center gap-1.5">
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={isBusy}
+                                                                    onClick={() => handleSaveRecord(record.id)}
+                                                                    title="Save replacement"
+                                                                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-colors"
+                                                                >
+                                                                    <Check size={15} />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={isBusy}
+                                                                    onClick={cancelEditRecord}
+                                                                    title="Cancel"
+                                                                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-white/20 transition-colors"
+                                                                >
+                                                                    <X size={15} />
+                                                                </button>
+                                                            </div>
+                                                        ) : (
+                                                            <div className="inline-flex items-center gap-1.5">
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={isBusy}
+                                                                    onClick={() => startEditRecord(record)}
+                                                                    title="Replace / edit item"
+                                                                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-primary hover:bg-amber-400/10 transition-colors"
+                                                                >
+                                                                    <Pencil size={14} />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={isBusy}
+                                                                    onClick={() => handleDeleteRecord(record)}
+                                                                    title="Delete item"
+                                                                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-slate-100 dark:bg-white/5 text-red-500 hover:bg-red-500/15 transition-colors"
+                                                                >
+                                                                    <Trash2 size={14} />
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </td>
+                                                )}
+                                            </tr>
+                                        );
+                                    })
                                 )}
                             </tbody>
                             <tfoot className="bg-slate-100/60 dark:bg-black/40 font-black uppercase tracking-widest">
                                 <tr>
                                     <td colSpan="3" className="px-8 py-6 text-right text-xs text-slate-600 dark:text-slate-400">Subtotal Ledger</td>
-                                    <td className="px-8 py-6 text-right text-slate-900 dark:text-white">{(totalAmount || 0).toLocaleString()} EGP</td>
+                                    <td className="px-6 py-6 text-right text-slate-900 dark:text-white">{(totalAmount || 0).toLocaleString()} EGP</td>
+                                    {canEditItems && <td></td>}
                                 </tr>
                                 {request.invoice_number && (
                                     <>
                                         <tr className="text-blue-600 dark:text-blue-400/80">
                                             <td colSpan="3" className="px-8 py-2 text-right text-xs">Operational Surcharge</td>
-                                            <td className="px-8 py-2 text-right text-xs">{(parseFloat(request.service_fee || 0) + parseFloat(request.spare_parts_markup || 0)).toLocaleString()} EGP</td>
+                                            <td className="px-6 py-2 text-right text-xs">{(parseFloat(request.service_fee || 0) + parseFloat(request.spare_parts_markup || 0)).toLocaleString()} EGP</td>
+                                            {canEditItems && <td></td>}
                                         </tr>
                                         <tr className="bg-primary/5">
                                             <td colSpan="3" className="px-8 py-8 text-right text-sm text-primary">Final Settlement</td>
-                                            <td className="px-8 py-8 text-right text-2xl text-primary font-display tracking-tighter">{(parseFloat(request.total_amount_due) || 0).toLocaleString()} EGP</td>
+                                            <td className="px-6 py-8 text-right text-2xl text-primary font-display tracking-tighter">{(parseFloat(request.total_amount_due) || 0).toLocaleString()} EGP</td>
+                                            {canEditItems && <td></td>}
                                         </tr>
                                     </>
                                 )}

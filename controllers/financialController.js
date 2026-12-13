@@ -8,7 +8,7 @@ import { canonicalizeServiceType } from '../utils/maintenance-helper.js';
  * Handles invoicing, payment tracking, and document generation.
  */
 
-const calculateServiceFee = (subtotal) => {
+export const calculateServiceFee = (subtotal) => {
     if (subtotal <= 0) return 0;
     if (subtotal <= 10000) return subtotal * 0.15;
     if (subtotal <= 20000) return subtotal * 0.14;
@@ -108,10 +108,6 @@ const financialController = {
                 return res.status(400).json({ error: 'No service records found' });
             }
 
-            const lastInvoice = await database.get(
-                'SELECT invoice_number FROM financial_transactions ORDER BY id DESC LIMIT 1'
-            );
-
             // ── Fetch the service request's actual date (supports backdating) ──
             const serviceRequest = await database.get(
                 'SELECT request_date FROM service_requests WHERE id = ?',
@@ -123,14 +119,22 @@ const financialController = {
             const invoiceYear = invoiceDate.getFullYear();
             const invoiceDateStr = invoiceDate.toISOString();
 
-            // Now resolve the final invoice number using the correct year
-            let invoiceNumber;
-            if (lastInvoice) {
-                const lastNumber = parseInt(lastInvoice.invoice_number.split('-').pop());
-                invoiceNumber = `INV-${invoiceYear}-${String(lastNumber + 1).padStart(3, '0')}`;
-            } else {
-                invoiceNumber = `INV-${invoiceYear}-001`;
+            // Reuse the lowest available sequence number for this year (fills gaps from deleted invoices)
+            const yearPrefix = `INV-${invoiceYear}-`;
+            const existingYearInvoices = await database.query(
+                'SELECT invoice_number FROM financial_transactions WHERE invoice_number LIKE ?',
+                [`${yearPrefix}%`]
+            );
+            const usedNumbers = new Set(
+                (existingYearInvoices || [])
+                    .map(row => parseInt(String(row.invoice_number || '').split('-').pop(), 10))
+                    .filter(num => Number.isInteger(num) && num > 0)
+            );
+            let nextNum = 1;
+            while (usedNumbers.has(nextNum)) {
+                nextNum++;
             }
+            const invoiceNumber = `${yearPrefix}${String(nextNum).padStart(3, '0')}`;
 
             const currency = req.body.currency || 'EGP';
             const taxRate = req.body.taxRate !== undefined ? parseFloat(req.body.taxRate) : 0.00;
