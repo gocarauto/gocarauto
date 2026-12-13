@@ -62,6 +62,7 @@ const ServiceRequestDetail = () => {
     const [editingRecordId, setEditingRecordId] = useState(null);
     const [editRecordForm, setEditRecordForm] = useState({ itemName: '', itemNameAr: '', quantity: 1, unitPrice: 0, notes: '' });
     const [savingRecordId, setSavingRecordId] = useState(null);
+    const [invoiceEditMode, setInvoiceEditMode] = useState(false);
 
     const [users, setUsers] = useState([]);
     const [assignedTo, setAssignedTo] = useState('');
@@ -512,7 +513,8 @@ const ServiceRequestDetail = () => {
     const totalAmount = records.reduce((sum, r) => sum + (parseFloat(r.total_price) || 0), 0);
     const sketchBg = getVehicleSketch(vehicleParts[0], vehicleParts[1]) || '/sketches/generic-car.png';
     const isAdmin = user?.role === 'Admin';
-    const canEditItems = (request.status !== 'Invoiced' && request.status !== 'Paid') || isAdmin;
+    const isInvoicedOrPaid = request.status === 'Invoiced' || request.status === 'Paid';
+    const canEditItems = !isInvoicedOrPaid || (isAdmin && invoiceEditMode);
 
     const calculateServiceFee = (subtotal) => {
         if (subtotal <= 0) return 0;
@@ -570,10 +572,38 @@ const ServiceRequestDetail = () => {
                     )}
                     {(request.status === 'Invoiced' || request.status === 'Paid') && (
                         <>
-                            {isAdmin && <button className="btn-secondary text-xs" onClick={() => {
-                                setInvoiceData({ serviceFee: request.service_fee || projectedFee, sparePartsMarkup: request.spare_parts_markup || 0, taxRate: request.tax_rate || 14 });
-                                setShowInvoiceModal(true);
-                            }}>UPDATE INVOICE</button>}
+                            {isAdmin && !invoiceEditMode && (
+                                <button
+                                    className="btn-secondary text-xs"
+                                    onClick={() => setInvoiceEditMode(true)}
+                                >
+                                    UPDATE INVOICE
+                                </button>
+                            )}
+                            {isAdmin && invoiceEditMode && (
+                                <>
+                                    <button
+                                        className="btn-secondary text-xs border-amber-400/50 text-amber-600 dark:text-primary"
+                                        onClick={() => {
+                                            setInvoiceData({ serviceFee: request.service_fee || projectedFee, sparePartsMarkup: request.spare_parts_markup || 0, taxRate: request.tax_rate || 14 });
+                                            setShowInvoiceModal(true);
+                                        }}
+                                    >
+                                        EDIT FEES &amp; TAX
+                                    </button>
+                                    <button
+                                        className="btn-secondary text-xs"
+                                        onClick={() => {
+                                            setInvoiceEditMode(false);
+                                            setEditingRecordId(null);
+                                            setShowAddItem(false);
+                                            setShowBulkAdd(false);
+                                        }}
+                                    >
+                                        DONE EDITING
+                                    </button>
+                                </>
+                            )}
                             <button className="btn-primary text-xs flex items-center gap-2" onClick={() => handleViewInvoice()}>
                                 <Download size={14} /> VIEW INVOICE
                             </button>
