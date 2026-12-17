@@ -2,6 +2,12 @@
 
 All notable changes to the GoCar Auto platform are documented in this file.
 
+## [Unreleased] - 2026-12-17
+
+### Invoice Sequence Number Fix (`MAX + 1`)
+- **Backend (`controllers/financialController.js`):** Updated `generateInvoice` to use `Math.max(...usedNumbers) + 1` for the invoice's year instead of filling the lowest unused gap from `001` (prevents jumping back to `INV-YYYY-001` when historical gaps exist, while still reusing the latest deleted invoice number).
+- **Tests (`tests/invoice-edit-and-numbering.test.js`):** Updated test to verify `INV-2099-131` -> `INV-2099-132` even with `001..130` absent, and reuse of `INV-2099-132` on delete + regenerate.
+
 ## [Unreleased] - 2026-12-13
 
 ### Invoice Line-Item Replace/Delete & Deleted Invoice Number Reuse

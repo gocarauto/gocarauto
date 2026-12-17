@@ -119,21 +119,16 @@ const financialController = {
             const invoiceYear = invoiceDate.getFullYear();
             const invoiceDateStr = invoiceDate.toISOString();
 
-            // Reuse the lowest available sequence number for this year (fills gaps from deleted invoices)
+            // Use max existing sequence number for this year + 1 (reuses latest if deleted, never jumps back to old gaps)
             const yearPrefix = `INV-${invoiceYear}-`;
             const existingYearInvoices = await database.query(
                 'SELECT invoice_number FROM financial_transactions WHERE invoice_number LIKE ?',
                 [`${yearPrefix}%`]
             );
-            const usedNumbers = new Set(
-                (existingYearInvoices || [])
-                    .map(row => parseInt(String(row.invoice_number || '').split('-').pop(), 10))
-                    .filter(num => Number.isInteger(num) && num > 0)
-            );
-            let nextNum = 1;
-            while (usedNumbers.has(nextNum)) {
-                nextNum++;
-            }
+            const usedNumbers = (existingYearInvoices || [])
+                .map(row => parseInt(String(row.invoice_number || '').split('-').pop(), 10))
+                .filter(num => Number.isInteger(num) && num > 0);
+            const nextNum = usedNumbers.length > 0 ? Math.max(...usedNumbers) + 1 : 1;
             const invoiceNumber = `${yearPrefix}${String(nextNum).padStart(3, '0')}`;
 
             const currency = req.body.currency || 'EGP';

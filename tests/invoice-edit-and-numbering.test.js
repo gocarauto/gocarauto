@@ -129,22 +129,28 @@ describe('Invoice Item Replacement/Deletion & Invoice Number Reuse', () => {
         assert.equal(parseFloat(afterDeleteTx.total_amount_due), 1725);
     });
 
-    test('reuses deleted invoice number instead of skipping and incrementing', async () => {
-        // Generate second invoice (year 2099 -> INV-2099-002 since requestId1 already holds INV-2099-001)
+    test('increments from max sequence + 1 (never jumps back to 001 on historical gaps) and reuses latest if deleted', async () => {
+        // Simulate historical gap: update requestId1's invoice to INV-2099-131 (leaving 001..130 unused)
+        await database.run(
+            "UPDATE financial_transactions SET invoice_number = 'INV-2099-131' WHERE request_id = ?",
+            [requestId1]
+        );
+
+        // Next invoice must be INV-2099-132 (max + 1), NOT INV-2099-001
         const gen2 = mockRes();
         await financialController.generateInvoice({ body: { requestId: requestId2 } }, gen2);
         assert.equal(gen2.statusCode, 201);
-        assert.equal(gen2.body.data.invoiceNumber, 'INV-2099-002');
+        assert.equal(gen2.body.data.invoiceNumber, 'INV-2099-132');
 
-        // Delete INV-2099-002
+        // Delete INV-2099-132
         const delInv = mockRes();
         await financialController.deleteInvoice({ params: { id: gen2.body.data.id } }, delInv);
         assert.equal(delInv.statusCode, 200);
 
-        // Regenerate invoice for requestId2 -> must reuse INV-2099-002, NOT jump to INV-2099-003
+        // Regenerate invoice for requestId2 -> must reuse INV-2099-132
         const regen2 = mockRes();
         await financialController.generateInvoice({ body: { requestId: requestId2 } }, regen2);
         assert.equal(regen2.statusCode, 201);
-        assert.equal(regen2.body.data.invoiceNumber, 'INV-2099-002');
+        assert.equal(regen2.body.data.invoiceNumber, 'INV-2099-132');
     });
 });
