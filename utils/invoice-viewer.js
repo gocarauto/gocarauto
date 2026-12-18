@@ -21,7 +21,8 @@ function escapeHtml(str) {
 }
 
 export function generateInvoiceHTML(data) {
-    const { transaction, customer, records } = data;
+    const { transaction, customer, records, options = {} } = data;
+    const hidePhones = Boolean(options.hidePhones);
 
     const logoPath = path.join(__dirname, '../public/logo.png');
     const logoBase64 = fs.existsSync(logoPath) ? `data:image/png;base64,${fs.readFileSync(logoPath).toString('base64')}` : '';
@@ -84,8 +85,14 @@ export function generateInvoiceHTML(data) {
 </head>
 <body>
     <div class="invoice-wrapper">
-        <div class="no-print" style="position: fixed; top: 20px; right: 20px;">
-            <button onclick="window.print()" style="background: var(--gocar-blue); color: white; border: none; padding: 12px 24px; border-radius: 6px; font-weight: 800; cursor: pointer;">🖨️ PRINT PDF</button>
+        <div class="no-print" style="position: fixed; top: 20px; right: 20px; display: flex; gap: 10px; align-items: center; z-index: 50;">
+            <button
+                id="toggle-phones-btn"
+                type="button"
+                onclick="(function(btn){var el=document.getElementById('company-mobile-numbers');if(!el)return;var hidden=el.style.display==='none';el.style.display=hidden?'inline':'none';btn.textContent=hidden?'📵 HIDE MOBILE NUMBERS':'📱 SHOW MOBILE NUMBERS';})(this)"
+                style="background: white; color: var(--gocar-blue); border: 2px solid var(--gocar-blue); padding: 10px 18px; border-radius: 6px; font-weight: 800; cursor: pointer;"
+            >${hidePhones ? '📱 SHOW MOBILE NUMBERS' : '📵 HIDE MOBILE NUMBERS'}</button>
+            <button type="button" onclick="window.print()" style="background: var(--gocar-blue); color: white; border: none; padding: 12px 24px; border-radius: 6px; font-weight: 800; cursor: pointer;">🖨️ PRINT PDF</button>
         </div>
         <div class="header">
             <div class="brand-section">
@@ -93,7 +100,7 @@ export function generateInvoiceHTML(data) {
                 <div class="company-details">
                     <strong>Premium Automotive Service Center</strong><br>
                     Cairo, Egypt<br>
-                    +20 106 661 5092 | +20 106 780 0008<br>
+                    <span id="company-mobile-numbers" style="display: ${hidePhones ? 'none' : 'inline'};">+20 106 661 5092 | +20 106 780 0008<br></span>
                     go2carauto@gmail.com
                 </div>
             </div>

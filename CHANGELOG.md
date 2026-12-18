@@ -2,6 +2,14 @@
 
 All notable changes to the GoCar Auto platform are documented in this file.
 
+## [Unreleased] - 2026-12-18
+
+### Optional Company Mobile Numbers Toggle on Invoice Viewer
+- **Invoice Viewer (`utils/invoice-viewer.js`, `controllers/financialController.js`):**
+  - Added a `.no-print` **📵 HIDE MOBILE NUMBERS** / **📱 SHOW MOBILE NUMBERS** toggle button next to **🖨️ PRINT PDF** in the HTML invoice viewer so staff or clients can hide/show the two GoCar Auto mobile numbers (`+20 106 661 5092 | +20 106 780 0008`) before printing or saving as PDF without leaving a blank line.
+  - Added optional `?hidePhones=1` (`options.hidePhones`) support on `GET /api/financial/:id/view` while preserving default display and full backward compatibility.
+- **Tests (`tests/invoice-edit-and-numbering.test.js`):** Added unit and controller tests verifying default mobile number rendering, toggle button presence, `?hidePhones=1` pre-hidden state, and backward-compatible `generateInvoiceHTML` invocation.
+
 ## [Unreleased] - 2026-12-17
 
 ### Invoice Sequence Number Fix (`MAX + 1`)

@@ -37,6 +37,7 @@ A token-optimized reference table for all core endpoints.
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | POST | `/generate-invoice` | Create PDF invoice |
+| GET | `/:id/view` | View printable HTML invoice (optional `?hidePhones=1`) |
 | GET | `/:id/pdf` | Download invoice |
 
 ## 📊 Reports (`/api/reports`)

@@ -421,7 +421,8 @@ const financialController = {
                 [transaction.request_id]
             );
 
-            const htmlContent = generateInvoiceHTML({ transaction, customer, records });
+            const hidePhones = req.query?.hidePhones === '1' || req.query?.hidePhones === 'true';
+            const htmlContent = generateInvoiceHTML({ transaction, customer, records, options: { hidePhones } });
             res.setHeader('Content-Type', 'text/html');
             res.send(htmlContent);
         } catch (error) {

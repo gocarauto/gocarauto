@@ -3,13 +3,23 @@ import assert from 'node:assert/strict';
 import database from '../database/db.js';
 import serviceRecordController from '../controllers/serviceRecordController.js';
 import financialController from '../controllers/financialController.js';
+import { generateInvoiceHTML } from '../utils/invoice-viewer.js';
 
 function mockRes() {
     return {
         statusCode: 200,
         body: null,
+        headers: {},
         status(code) {
             this.statusCode = code;
+            return this;
+        },
+        setHeader(key, val) {
+            this.headers[key] = val;
+            return this;
+        },
+        send(payload) {
+            this.body = payload;
             return this;
         },
         json(payload) {
@@ -152,5 +162,45 @@ describe('Invoice Item Replacement/Deletion & Invoice Number Reuse', () => {
         await financialController.generateInvoice({ body: { requestId: requestId2 } }, regen2);
         assert.equal(regen2.statusCode, 201);
         assert.equal(regen2.body.data.invoiceNumber, 'INV-2099-132');
+    });
+
+    test('renders invoice viewer with toggle to hide/show the two company mobile numbers', async () => {
+        const tx = await database.get('SELECT * FROM financial_transactions WHERE request_id = ?', [requestId1]);
+        assert.ok(tx, 'expected invoice transaction to exist');
+
+        // Default view: mobile numbers visible, toggle button inside .no-print offers HIDE MOBILE NUMBERS
+        const defaultRes = mockRes();
+        await financialController.getInvoiceView(
+            { params: { id: tx.id }, query: {}, user: { role: 'Admin', userType: 'staff' } },
+            defaultRes
+        );
+        assert.equal(defaultRes.statusCode, 200);
+        assert.match(defaultRes.body, /id="toggle-phones-btn"/);
+        assert.match(defaultRes.body, /HIDE MOBILE NUMBERS/);
+        assert.match(
+            defaultRes.body,
+            /<span id="company-mobile-numbers" style="display: inline;">\+20 106 661 5092 \| \+20 106 780 0008<br><\/span>/
+        );
+
+        // Query param ?hidePhones=1: pre-hides mobile numbers and shows SHOW MOBILE NUMBERS button label
+        const hiddenRes = mockRes();
+        await financialController.getInvoiceView(
+            { params: { id: tx.id }, query: { hidePhones: '1' }, user: { role: 'Admin', userType: 'staff' } },
+            hiddenRes
+        );
+        assert.equal(hiddenRes.statusCode, 200);
+        assert.match(hiddenRes.body, /SHOW MOBILE NUMBERS/);
+        assert.match(
+            hiddenRes.body,
+            /<span id="company-mobile-numbers" style="display: none;">\+20 106 661 5092 \| \+20 106 780 0008<br><\/span>/
+        );
+
+        // Direct unit check without options maintains backward compatibility
+        const directHtml = generateInvoiceHTML({
+            transaction: { invoice_number: 'INV-TEST-001', currency: 'EGP', service_fee: 0, spare_parts_markup: 0 },
+            customer: { full_name: 'Test Client', phone: '01000000000' },
+            records: [{ item_name: 'Oil Filter', quantity: 1, total_price: 250 }]
+        });
+        assert.match(directHtml, /display: inline;/);
     });
 });
