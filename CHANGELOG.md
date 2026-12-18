@@ -4,6 +4,15 @@ All notable changes to the GoCar Auto platform are documented in this file.
 
 ## [Unreleased] - 2026-12-18
 
+### Fix Invoice Fee Update Modal (`COMMIT REPORT`) & Zero Service Fee Handling
+- **Staff UI (`staff-interface/src/components/ServiceRequestDetail.jsx`):**
+  - Fixed `0` / `0.00` truthy fallback bugs (`|| projectedFee`, `|| 14`) when opening **EDIT FEES & TAX** and submitting **COMMIT REPORT**, so setting Platform Fee, Inventory Margin, or Tax Resolution to `0.00` is preserved accurately.
+  - Detected existing invoices via `Boolean(request.invoice?.id)` in addition to `Invoiced`/`Paid` status (with automatic fallback from `generate-invoice` to `update-invoice` if an invoice record already exists), added `SAVING...` button state and inline error feedback inside the modal, bypassed stale GET cache on refresh, and switched post-save invoice preview to direct tab navigation (`openInvoiceUrl`) so browser popup blockers do not block opening the updated invoice.
+- **Backend & CI Resilience (`controllers/financialController.js`, `utils/maintenance-helper.js`, `utils/pdf-generator.js`):**
+  - Hardened numeric parsing in `generateInvoice` and `updateInvoice` (`Number.isFinite`), recalculated `payment_status` and `service_requests.status` when invoice totals change, and added MySQL/TiDB `ON DUPLICATE KEY UPDATE` dialect support in `updateMaintenanceLedger`.
+  - Activated the pure-JS `generatePassportPDFKit` fallback in `generateServicePassportPDF` when headless Chromium is absent so CI test suites pass cleanly and never block Render auto-deployments.
+- **Tests (`tests/invoice-edit-and-numbering.test.js`):** Added regression test verifying `updateInvoice` with `serviceFee: 0, sparePartsMarkup: 0, taxRate: 0` updates `total_amount_due` to subtotal and omits the `GoCar Auto Service Fee` row from the rendered invoice.
+
 ### Optional Company Mobile Numbers Toggle on Invoice Viewer
 - **Invoice Viewer (`utils/invoice-viewer.js`, `controllers/financialController.js`):**
   - Added a `.no-print` **📵 HIDE MOBILE NUMBERS** / **📱 SHOW MOBILE NUMBERS** toggle button next to **🖨️ PRINT PDF** in the HTML invoice viewer so staff or clients can hide/show the two GoCar Auto mobile numbers (`+20 106 661 5092 | +20 106 780 0008`) before printing or saving as PDF without leaving a blank line.

@@ -25,6 +25,8 @@ const ServiceRequestDetail = () => {
     const [addMode] = useState('manual');
 
     const [showInvoiceModal, setShowInvoiceModal] = useState(false);
+    const [savingInvoice, setSavingInvoice] = useState(false);
+    const [invoiceError, setInvoiceError] = useState('');
     const [invoiceData, setInvoiceData] = useState({
         serviceFee: '',
         sparePartsMarkup: 0,
@@ -431,24 +433,63 @@ const ServiceRequestDetail = () => {
         }
     };
 
+    const openInvoiceUrl = (transactionId) => {
+        const token = localStorage.getItem('token');
+        const baseUrl = import.meta.env.VITE_API_URL || (typeof window !== 'undefined' && window.location.hostname.includes('vercel.app')
+            ? 'https://gocar-backend-crtx.onrender.com/api'
+            : 'http://localhost:3000/api');
+        window.open(`${baseUrl}/financial/${transactionId}/view${token ? `?token=${encodeURIComponent(token)}` : ''}`, '_blank', 'noopener,noreferrer');
+    };
+
     const handleGenerateInvoice = async () => {
+        if (savingInvoice) return;
+        setSavingInvoice(true);
+        setInvoiceError('');
         try {
-            const isUpdate = request.status === 'Invoiced' || request.status === 'Paid';
-            const endpoint = isUpdate ? '/financial/update-invoice' : '/financial/generate-invoice';
-            const method = isUpdate ? 'put' : 'post';
-            
-            const response = await api[method](endpoint, {
+            const hasExistingInvoice = Boolean(request.invoice?.id) || request.status === 'Invoiced' || request.status === 'Paid';
+            const parsedFee = invoiceData.serviceFee === '' || invoiceData.serviceFee === null || invoiceData.serviceFee === undefined
+                ? projectedFee
+                : parseFloat(invoiceData.serviceFee);
+            const parsedMarkup = invoiceData.sparePartsMarkup === '' || invoiceData.sparePartsMarkup === null || invoiceData.sparePartsMarkup === undefined
+                ? 0
+                : parseFloat(invoiceData.sparePartsMarkup);
+            const parsedTax = invoiceData.taxRate === '' || invoiceData.taxRate === null || invoiceData.taxRate === undefined
+                ? 0
+                : parseFloat(invoiceData.taxRate);
+
+            const payload = {
                 requestId: id,
-                serviceFee: parseFloat(invoiceData.serviceFee === '' ? projectedFee : invoiceData.serviceFee),
-                sparePartsMarkup: parseFloat(invoiceData.sparePartsMarkup || 0),
-                taxRate: parseFloat(invoiceData.taxRate || 14)
-            });
-            const transactionId = response.data.data.id;
+                serviceFee: Number.isFinite(parsedFee) ? parsedFee : 0,
+                sparePartsMarkup: Number.isFinite(parsedMarkup) ? parsedMarkup : 0,
+                taxRate: Number.isFinite(parsedTax) ? parsedTax : 0
+            };
+
+            let response;
+            if (hasExistingInvoice) {
+                response = await api.put('/financial/update-invoice', payload);
+            } else {
+                try {
+                    response = await api.post('/financial/generate-invoice', payload);
+                } catch (genErr) {
+                    if (genErr.response?.status === 400 && /already exists/i.test(genErr.response?.data?.error || '')) {
+                        response = await api.put('/financial/update-invoice', payload);
+                    } else {
+                        throw genErr;
+                    }
+                }
+            }
+
+            const transactionId = response.data?.data?.id || request.invoice?.id;
             setShowInvoiceModal(false);
-            await fetchRequestDetails();
-            handleViewInvoice(transactionId);
+            await fetchRequestDetails({ skipCache: true });
+            if (transactionId) {
+                openInvoiceUrl(transactionId);
+            }
         } catch (error) {
             console.error('Error generating/updating invoice:', error);
+            setInvoiceError(error.response?.data?.error || error.message || 'Failed to save invoice changes.');
+        } finally {
+            setSavingInvoice(false);
         }
     };
 
@@ -456,16 +497,11 @@ const ServiceRequestDetail = () => {
         try {
             let txId = transactionId || request.invoice?.id;
             if (!txId) {
-                const financialResponse = await api.get(`/financial?requestId=${id}`);
+                const financialResponse = await api.get(`/financial?requestId=${id}`, { skipCache: true });
                 if (financialResponse.data.data.length > 0) txId = financialResponse.data.data[0].id;
                 else return;
             }
-            const response = await api.get(`/financial/${txId}/view`);
-            const newWindow = window.open('', '_blank');
-            if (newWindow) {
-                newWindow.document.write(response.data);
-                newWindow.document.close();
-            }
+            openInvoiceUrl(txId);
         } catch (error) {
             console.error('Error viewing invoice:', error);
         }
@@ -564,13 +600,18 @@ const ServiceRequestDetail = () => {
                             <button className="btn-primary text-xs bg-green-500 text-black border-none" onClick={() => handleStatusChange('Completed')}>COMPLETE MISSION</button>
                         </>
                     )}
-                    {(request.status === 'Completed' || request.status === 'Complete') && (
+                    {(request.status === 'Completed' || request.status === 'Complete') && !request.invoice?.id && (
                         <button className="btn-primary text-xs" onClick={() => {
-                            setInvoiceData({ serviceFee: projectedFee, sparePartsMarkup: request.spare_parts_markup || 0, taxRate: request.tax_rate || 14 });
+                            setInvoiceError('');
+                            setInvoiceData({
+                                serviceFee: projectedFee,
+                                sparePartsMarkup: request.spare_parts_markup !== null && request.spare_parts_markup !== undefined ? parseFloat(request.spare_parts_markup) : 0,
+                                taxRate: request.tax_rate !== null && request.tax_rate !== undefined ? parseFloat(request.tax_rate) : 14
+                            });
                             setShowInvoiceModal(true);
                         }}>GENERATE INVOICE</button>
                     )}
-                    {(request.status === 'Invoiced' || request.status === 'Paid') && (
+                    {(request.status === 'Invoiced' || request.status === 'Paid' || Boolean(request.invoice?.id)) && (
                         <>
                             {isAdmin && !invoiceEditMode && (
                                 <button
@@ -585,7 +626,12 @@ const ServiceRequestDetail = () => {
                                     <button
                                         className="btn-secondary text-xs border-amber-400/50 text-amber-600 dark:text-primary"
                                         onClick={() => {
-                                            setInvoiceData({ serviceFee: request.service_fee || projectedFee, sparePartsMarkup: request.spare_parts_markup || 0, taxRate: request.tax_rate || 14 });
+                                            setInvoiceError('');
+                                            setInvoiceData({
+                                                serviceFee: request.service_fee !== null && request.service_fee !== undefined ? parseFloat(request.service_fee) : projectedFee,
+                                                sparePartsMarkup: request.spare_parts_markup !== null && request.spare_parts_markup !== undefined ? parseFloat(request.spare_parts_markup) : 0,
+                                                taxRate: request.tax_rate !== null && request.tax_rate !== undefined ? parseFloat(request.tax_rate) : 0
+                                            });
                                             setShowInvoiceModal(true);
                                         }}
                                     >
@@ -614,7 +660,7 @@ const ServiceRequestDetail = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <StatCard title="Financial Exposure" value={`${(parseFloat(request.total_amount_due) || totalAmount || 0).toLocaleString()} EGP`} sub={request.invoice_number ? 'Finalized Amount' : 'Current Ledger Total'} color="text-primary" />
+                <StatCard title="Financial Exposure" value={`${(request.invoice?.id ? (parseFloat(request.total_amount_due) || 0) : (totalAmount || 0)).toLocaleString()} EGP`} sub={request.invoice?.invoice_number ? 'Finalized Amount' : 'Current Ledger Total'} color="text-primary" />
                 <StatCard title="Mission Elapsed" value={`${request.days_open || 0} DAYS`} sub="Total Operational Time" color="text-blue-600 dark:text-blue-400" />
                 <StatCard title="Fleet Status" value={(request.status || 'N/A').toUpperCase()} sub="Current Phase" color="text-green-600 dark:text-green-400" />
             </div>
@@ -987,14 +1033,21 @@ const ServiceRequestDetail = () => {
             {showInvoiceModal && <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/60 backdrop-blur-xl animate-in fade-in duration-300">
                 <div className="glass-card p-12 max-w-md w-full border-primary/20 bg-white dark:bg-[#121319]">
                     <h3 className="text-2xl font-display font-black text-slate-900 dark:text-white uppercase tracking-tighter mb-8 text-left">Finalize Treasury Report</h3>
+                    {invoiceError && (
+                        <div className="mb-6 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-bold text-left">
+                            {invoiceError}
+                        </div>
+                    )}
                     <div className="space-y-6">
                         <FormInput label={`Platform Fee (Automated: ${projectedFee.toLocaleString()} EGP)`} value={invoiceData.serviceFee} onChange={e => setInvoiceData({...invoiceData, serviceFee: e.target.value})} type="number" />
                         <FormInput label="Inventory Margin (EGP)" value={invoiceData.sparePartsMarkup} onChange={e => setInvoiceData({...invoiceData, sparePartsMarkup: e.target.value})} type="number" />
                         <FormInput label="Tax Resolution (%)" value={invoiceData.taxRate} onChange={e => setInvoiceData({...invoiceData, taxRate: e.target.value})} type="number" />
                     </div>
                     <div className="flex gap-4 mt-12 pt-8 border-t border-slate-200 dark:border-white/5">
-                        <button className="flex-1 btn-secondary text-xs" onClick={() => setShowInvoiceModal(false)}>ABORT</button>
-                        <button className="flex-2 btn-primary text-xs" onClick={handleGenerateInvoice}>COMMIT REPORT</button>
+                        <button className="flex-1 btn-secondary text-xs" disabled={savingInvoice} onClick={() => setShowInvoiceModal(false)}>ABORT</button>
+                        <button className="flex-2 btn-primary text-xs" disabled={savingInvoice} onClick={handleGenerateInvoice}>
+                            {savingInvoice ? 'SAVING...' : 'COMMIT REPORT'}
+                        </button>
                     </div>
                 </div>
             </div>}

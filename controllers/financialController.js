@@ -132,10 +132,13 @@ const financialController = {
             const invoiceNumber = `${yearPrefix}${String(nextNum).padStart(3, '0')}`;
 
             const currency = req.body.currency || 'EGP';
-            const taxRate = req.body.taxRate !== undefined ? parseFloat(req.body.taxRate) : 0.00;
-            const sparePartsMarkup = req.body.sparePartsMarkup !== undefined ? parseFloat(req.body.sparePartsMarkup) : 0;
-            const subtotal = parseFloat(total.total);
-            const serviceFee = req.body.serviceFee !== undefined ? parseFloat(req.body.serviceFee) : calculateServiceFee(subtotal);
+            const parsedTax = parseFloat(req.body.taxRate);
+            const taxRate = Number.isFinite(parsedTax) ? parsedTax : 0.00;
+            const parsedMarkup = parseFloat(req.body.sparePartsMarkup);
+            const sparePartsMarkup = Number.isFinite(parsedMarkup) ? parsedMarkup : 0;
+            const subtotal = parseFloat(total.total) || 0;
+            const parsedFee = parseFloat(req.body.serviceFee);
+            const serviceFee = Number.isFinite(parsedFee) ? parsedFee : calculateServiceFee(subtotal);
             const grandTotal = subtotal + serviceFee + sparePartsMarkup;
 
             const result = await database.run(
@@ -188,17 +191,33 @@ const financialController = {
                 [requestId]
             );
 
-            const taxRate = req.body.taxRate !== undefined ? parseFloat(req.body.taxRate) : parseFloat(transaction.tax_rate);
-            const sparePartsMarkup = req.body.sparePartsMarkup !== undefined ? parseFloat(req.body.sparePartsMarkup) : parseFloat(transaction.spare_parts_markup);
-            const subtotal = parseFloat(total.total);
-            const serviceFee = req.body.serviceFee !== undefined ? parseFloat(req.body.serviceFee) : calculateServiceFee(subtotal);
+            const parsedTax = parseFloat(req.body.taxRate);
+            const taxRate = Number.isFinite(parsedTax) ? parsedTax : (parseFloat(transaction.tax_rate) || 0);
+            const parsedMarkup = parseFloat(req.body.sparePartsMarkup);
+            const sparePartsMarkup = Number.isFinite(parsedMarkup) ? parsedMarkup : (parseFloat(transaction.spare_parts_markup) || 0);
+            const subtotal = parseFloat(total.total) || 0;
+            const parsedFee = parseFloat(req.body.serviceFee);
+            const serviceFee = Number.isFinite(parsedFee) ? parsedFee : calculateServiceFee(subtotal);
             const grandTotal = subtotal + serviceFee + sparePartsMarkup;
+
+            const amountPaid = parseFloat(transaction.amount_paid) || 0;
+            let paymentStatus = 'Pending';
+            if (grandTotal > 0 && amountPaid >= grandTotal) {
+                paymentStatus = 'Paid';
+            } else if (amountPaid > 0) {
+                paymentStatus = 'Partial';
+            }
 
             await database.run(
                 `UPDATE financial_transactions 
-                 SET total_amount_due = ?, tax_rate = ?, service_fee = ?, spare_parts_markup = ?, updated_at = CURRENT_TIMESTAMP
+                 SET total_amount_due = ?, tax_rate = ?, service_fee = ?, spare_parts_markup = ?, payment_status = ?, updated_at = CURRENT_TIMESTAMP
                  WHERE id = ?`,
-                [grandTotal, taxRate, serviceFee, sparePartsMarkup, transaction.id]
+                [grandTotal, taxRate, serviceFee, sparePartsMarkup, paymentStatus, transaction.id]
+            );
+
+            await database.run(
+                'UPDATE service_requests SET status = ? WHERE id = ?',
+                [paymentStatus === 'Paid' ? 'Paid' : 'Invoiced', requestId]
             );
 
             const { updateMaintenanceLedger } = await import('../utils/maintenance-helper.js');
@@ -207,11 +226,11 @@ const financialController = {
             res.json({
                 success: true,
                 message: 'Invoice updated successfully',
-                data: { id: transaction.id, invoiceNumber: transaction.invoice_number, totalAmountDue: grandTotal }
+                data: { id: transaction.id, invoiceNumber: transaction.invoice_number, totalAmountDue: grandTotal, serviceFee, sparePartsMarkup, taxRate }
             });
         } catch (error) {
             console.error('SERVER_FINANCIAL_ERROR:', error);
-            res.status(500).json({ error: 'Failed to update invoice' });
+            res.status(500).json({ error: `Failed to update invoice: ${error.code || error.message}` });
         }
     },
 

@@ -203,4 +203,37 @@ describe('Invoice Item Replacement/Deletion & Invoice Number Reuse', () => {
         });
         assert.match(directHtml, /display: inline;/);
     });
+
+    test('updates existing invoice to remove GoCar service fee (serviceFee = 0) and hides fee row in viewer', async () => {
+        const updInvRes = mockRes();
+        await financialController.updateInvoice(
+            {
+                body: {
+                    requestId: requestId1,
+                    serviceFee: 0,
+                    sparePartsMarkup: 0,
+                    taxRate: 0
+                }
+            },
+            updInvRes
+        );
+        assert.equal(updInvRes.statusCode, 200);
+        // requestId1 currently has 1 record of 1500 after previous test -> grandTotal must be 1500 with 0 service fee
+        assert.equal(updInvRes.body.data.serviceFee, 0);
+        assert.equal(updInvRes.body.data.totalAmountDue, 1500);
+
+        const updatedTx = await database.get('SELECT * FROM financial_transactions WHERE request_id = ?', [requestId1]);
+        assert.equal(parseFloat(updatedTx.service_fee), 0);
+        assert.equal(parseFloat(updatedTx.spare_parts_markup), 0);
+        assert.equal(parseFloat(updatedTx.tax_rate), 0);
+        assert.equal(parseFloat(updatedTx.total_amount_due), 1500);
+
+        const viewRes = mockRes();
+        await financialController.getInvoiceView(
+            { params: { id: updatedTx.id }, query: {}, user: { role: 'Admin', userType: 'staff' } },
+            viewRes
+        );
+        assert.equal(viewRes.statusCode, 200);
+        assert.doesNotMatch(viewRes.body, /GoCar Auto Service Fee/);
+    });
 });

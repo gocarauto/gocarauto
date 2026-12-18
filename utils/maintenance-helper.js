@@ -43,9 +43,21 @@ export async function updateMaintenanceLedger(requestId) {
                 nextDueMileage = (currentMileage || 0) + km_interval;
             }
 
-            await database.run(
-                `INSERT INTO vehicle_maintenance_ledger (
-                    vehicle_id, tracking_point, last_service_id, last_mileage, last_date, 
+            const isMySQL = (process.env.DB_TYPE || 'sqlite') === 'mysql';
+            const upsertQuery = isMySQL
+                ? `INSERT INTO vehicle_maintenance_ledger (
+                    vehicle_id, tracking_point, last_service_id, last_mileage, last_date,
+                    next_due_mileage, next_due_date, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                ON DUPLICATE KEY UPDATE
+                    last_service_id = VALUES(last_service_id),
+                    last_mileage = VALUES(last_mileage),
+                    last_date = VALUES(last_date),
+                    next_due_mileage = VALUES(next_due_mileage),
+                    next_due_date = VALUES(next_due_date),
+                    updated_at = CURRENT_TIMESTAMP`
+                : `INSERT INTO vehicle_maintenance_ledger (
+                    vehicle_id, tracking_point, last_service_id, last_mileage, last_date,
                     next_due_mileage, next_due_date, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                 ON CONFLICT(vehicle_id, tracking_point) DO UPDATE SET
@@ -54,7 +66,10 @@ export async function updateMaintenanceLedger(requestId) {
                     last_date = excluded.last_date,
                     next_due_mileage = excluded.next_due_mileage,
                     next_due_date = excluded.next_due_date,
-                    updated_at = CURRENT_TIMESTAMP`,
+                    updated_at = CURRENT_TIMESTAMP`;
+
+            await database.run(
+                upsertQuery,
                 [vehicleId, tracking_point, requestId, currentMileage, currentDate, nextDueMileage, nextDueDate]
             );
         }
